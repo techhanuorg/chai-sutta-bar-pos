@@ -105,6 +105,8 @@ export interface PublicSettings {
   timezone: string;
   taxPercent: number;
   soundAlertsEnabled: boolean;
+  customPaymentQrUrl?: string;
+  ownerAlertGroupUrl?: string;
   demoMode: boolean;
   isOpen: boolean;
   todayIST: string;

@@ -140,6 +140,8 @@ export interface StoreSettings {
   timezone: string;
   taxPercent: number;
   soundAlertsEnabled: boolean;
+  customPaymentQrUrl?: string;
+  ownerAlertGroupUrl?: string;
 }
 
 export function getISTDateString(date: Date = new Date()): string {

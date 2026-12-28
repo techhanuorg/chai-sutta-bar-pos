@@ -113,6 +113,8 @@ export default function Management() {
         upiId: settings.upiId,
         openTime: settings.openTime,
         closeTime: settings.closeTime,
+        customPaymentQrUrl: settings.customPaymentQrUrl || '',
+        ownerAlertGroupUrl: settings.ownerAlertGroupUrl || '',
       }),
     });
     setSaved(true);
@@ -382,6 +384,41 @@ export default function Management() {
                 type="time"
                 value={settings.closeTime}
                 onChange={(e) => setSettings({ ...settings, closeTime: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-600">
+                WhatsApp Payment QR Image URL (sent to customer on WhatsApp)
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="text"
+                  placeholder="https://... or paste QR image URL"
+                  value={settings.customPaymentQrUrl || ''}
+                  onChange={(e) => setSettings({ ...settings, customPaymentQrUrl: e.target.value })}
+                  className="flex-1 rounded-xl border border-[#E3E6ED] px-3 py-2 text-xs"
+                />
+                {settings.customPaymentQrUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setSettings({ ...settings, customPaymentQrUrl: '' })}
+                    className="rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-600"
+                  >
+                    Delete QR
+                  </button>
+                )}
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600">
+                Owner / Group Alert Link
+              </label>
+              <input
+                type="text"
+                placeholder="WhatsApp Group Link or +91..."
+                value={settings.ownerAlertGroupUrl || ''}
+                onChange={(e) => setSettings({ ...settings, ownerAlertGroupUrl: e.target.value })}
                 className="mt-1 w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-xs"
               />
             </div>
