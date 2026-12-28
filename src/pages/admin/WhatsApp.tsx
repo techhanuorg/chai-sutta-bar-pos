@@ -26,6 +26,13 @@ export default function WhatsApp() {
     loadStatus();
   }, []);
 
+  useEffect(() => {
+    if (status?.status === 'RECONNECTING' || status?.status === 'SCAN_QR') {
+      const t = setInterval(loadStatus, 2500);
+      return () => clearInterval(t);
+    }
+  }, [status?.status]);
+
   const handleReconnect = async () => {
     setLoading(true);
     try {
