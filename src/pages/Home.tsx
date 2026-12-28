@@ -18,15 +18,9 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <Link
               to="/menu"
-              className="rounded-lg border border-[#E3E6ED] bg-white px-3.5 py-2 text-sm font-medium text-[#141824] hover:bg-slate-50"
+              className="rounded-lg bg-[#C26D2D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#A5571E]"
             >
               Order Menu
-            </Link>
-            <Link
-              to="/admin/login"
-              className="rounded-lg bg-[#6E56CF] px-3.5 py-2 text-sm font-medium text-white hover:bg-[#5B42C1]"
-            >
-              Admin Demo
             </Link>
           </div>
         </div>
@@ -52,13 +46,7 @@ export default function Home() {
                 to="/menu?table=1"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#C26D2D] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#A5571E]"
               >
-                <UtensilsCrossed className="h-4 w-4" /> Open Table 1 QR Menu
-              </Link>
-              <Link
-                to="/admin/login"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#E3E6ED] bg-white px-5 py-3 text-sm font-semibold text-[#141824] hover:bg-slate-50"
-              >
-                <ShieldCheck className="h-4 w-4 text-[#6E56CF]" /> Enter Admin & POS Demo
+                <UtensilsCrossed className="h-4 w-4" /> Order Menu
               </Link>
             </div>
           </div>
