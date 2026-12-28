@@ -96,6 +96,9 @@ export class SheetsAdapter implements DbAdapter {
   async updateTable(id: string, patch: Partial<TableInfo>) {
     return this.fallback.updateTable(id, patch);
   }
+  async setTableCount(count: number): Promise<TableInfo[]> {
+    return this.fallback.setTableCount(count);
+  }
 
   async getBookings(istDate?: string) {
     return this.fallback.getBookings(istDate);

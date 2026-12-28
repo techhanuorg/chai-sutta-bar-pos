@@ -239,6 +239,16 @@ apiRouter.patch('/tables/:id', requireAuth, async (req, res) => {
   res.json(updated);
 });
 
+apiRouter.post('/tables/count', requireAuth, async (req, res) => {
+  const { count } = req.body as { count?: number };
+  if (typeof count !== 'number' || count < 1 || count > 30) {
+    res.status(400).json({ error: 'Table count must be between 1 and 30.' });
+    return;
+  }
+  const tables = await db.setTableCount(count);
+  res.json(tables);
+});
+
 // Bookings
 apiRouter.get('/bookings', requireAuth, async (req, res) => {
   const date = typeof req.query.date === 'string' ? req.query.date : undefined;

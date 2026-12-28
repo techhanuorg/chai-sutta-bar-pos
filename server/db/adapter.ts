@@ -27,6 +27,7 @@ export interface DbAdapter {
 
   getTables(): Promise<TableInfo[]>;
   updateTable(id: string, patch: Partial<TableInfo>): Promise<TableInfo | null>;
+  setTableCount(count: number): Promise<TableInfo[]>;
 
   getBookings(istDate?: string): Promise<Booking[]>;
   createBooking(booking: Omit<Booking, 'id'>): Promise<Booking>;
@@ -648,6 +649,18 @@ export class DemoAdapter implements DbAdapter {
     if (idx === -1) return null;
     this.tables[idx] = { ...this.tables[idx], ...patch };
     return this.tables[idx];
+  }
+
+  async setTableCount(count: number): Promise<TableInfo[]> {
+    const safeCount = Math.max(1, Math.min(30, Math.floor(count)));
+    if (safeCount > this.tables.length) {
+      for (let i = this.tables.length + 1; i <= safeCount; i++) {
+        this.tables.push({ id: `T${i}`, label: `Table ${i}`, state: 'AVAILABLE' });
+      }
+    } else if (safeCount < this.tables.length) {
+      this.tables = this.tables.slice(0, safeCount);
+    }
+    return this.tables;
   }
 
   async getBookings(istDate?: string) {

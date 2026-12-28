@@ -1,42 +1,79 @@
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Printer } from 'lucide-react';
+import { Printer, Plus, Minus } from 'lucide-react';
 import { apiFetch } from '../../api/client';
-import { Booking } from '../../types';
+import { Booking, TableInfo } from '../../types';
 
 export default function Bookings() {
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [tables, setTables] = useState<TableInfo[]>([]);
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
-  useEffect(() => {
+  const loadAll = () => {
     apiFetch<Booking[]>('/api/bookings').then(setBookings).catch(() => {});
+    apiFetch<TableInfo[]>('/api/tables').then(setTables).catch(() => {});
+  };
+
+  useEffect(() => {
+    loadAll();
   }, []);
+
+  const updateTableCount = async (newCount: number) => {
+    if (newCount < 1 || newCount > 30) return;
+    const updated = await apiFetch<TableInfo[]>('/api/tables/count', {
+      method: 'POST',
+      body: JSON.stringify({ count: newCount }),
+    });
+    setTables(updated);
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-extrabold">Bookings & Table QR Codes</h1>
-        <button
-          onClick={() => window.print()}
-          className="no-print inline-flex items-center gap-2 rounded-xl bg-[#6E56CF] px-4 py-2 text-xs font-bold text-white"
-        >
-          <Printer className="h-4 w-4" /> Print All 6 QRs
-        </button>
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 rounded-xl border border-[#E3E6ED] bg-white px-3 py-1.5 text-xs font-bold">
+            <span>Tables: {tables.length}</span>
+            <button
+              onClick={() => updateTableCount(tables.length - 1)}
+              className="rounded bg-slate-100 p-1 hover:bg-slate-200"
+              title="Remove table"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => updateTableCount(tables.length + 1)}
+              className="rounded bg-slate-100 p-1 hover:bg-slate-200"
+              title="Add table"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <button
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#6E56CF] px-4 py-2 text-xs font-bold text-white"
+          >
+            <Printer className="h-4 w-4" /> Print All {tables.length} QRs
+          </button>
+        </div>
       </div>
 
-      {/* Table QR Codes 1-6 */}
+      {/* Dynamic Table QR Codes */}
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {[1, 2, 3, 4, 5, 6].map((num) => (
-          <div
-            key={num}
-            className="flex flex-col items-center rounded-2xl border border-[#E3E6ED] bg-white p-4 text-center shadow-sm"
-          >
-            <span className="text-xs font-extrabold text-[#C26D2D]">CHAI SUTTA BAR</span>
-            <span className="mb-2 text-sm font-bold">Table {num}</span>
-            <QRCodeSVG value={`${origin}/menu?table=${num}`} size={100} />
-            <span className="mt-2 text-[10px] text-slate-500">Scan to Order</span>
-          </div>
-        ))}
+        {tables.map((t, idx) => {
+          const num = idx + 1;
+          return (
+            <div
+              key={t.id}
+              className="flex flex-col items-center rounded-2xl border border-[#E3E6ED] bg-white p-4 text-center shadow-sm"
+            >
+              <span className="text-xs font-extrabold text-[#C26D2D]">CHAI SUTTA BAR</span>
+              <span className="mb-2 text-sm font-bold">{t.label}</span>
+              <QRCodeSVG value={`${origin}/menu?table=${num}`} size={100} />
+              <span className="mt-2 text-[10px] text-slate-500">Scan to Order</span>
+            </div>
+          );
+        })}
       </div>
 
       {/* Bookings List */}
