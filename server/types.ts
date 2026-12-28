@@ -141,7 +141,9 @@ export interface StoreSettings {
   taxPercent: number;
   soundAlertsEnabled: boolean;
   customPaymentQrUrl?: string;
+  ownerAlertPhone?: string;
   ownerAlertGroupUrl?: string;
+  connectedWhatsappNumber?: string;
 }
 
 export function getISTDateString(date: Date = new Date()): string {

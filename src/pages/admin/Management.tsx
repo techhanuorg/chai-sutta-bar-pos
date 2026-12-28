@@ -114,6 +114,7 @@ export default function Management() {
         openTime: settings.openTime,
         closeTime: settings.closeTime,
         customPaymentQrUrl: settings.customPaymentQrUrl || '',
+        ownerAlertPhone: settings.ownerAlertPhone || '',
         ownerAlertGroupUrl: settings.ownerAlertGroupUrl || '',
       }),
     });
@@ -412,14 +413,37 @@ export default function Management() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600">
-                Owner / Group Alert Link
+                Owner Alert WhatsApp Number
+              </label>
+              <input
+                type="tel"
+                placeholder="+91XXXXXXXXXX"
+                value={settings.ownerAlertPhone || ''}
+                onChange={(e) => setSettings({ ...settings, ownerAlertPhone: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600">
+                Order Alert Group Link
               </label>
               <input
                 type="text"
-                placeholder="WhatsApp Group Link or +91..."
+                placeholder="https://chat.whatsapp.com/..."
                 value={settings.ownerAlertGroupUrl || ''}
                 onChange={(e) => setSettings({ ...settings, ownerAlertGroupUrl: e.target.value })}
                 className="mt-1 w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600">
+                Connected WhatsApp (Auto-Saved)
+              </label>
+              <input
+                type="text"
+                readOnly
+                value={settings.connectedWhatsappNumber || 'Not linked yet'}
+                className="mt-1 w-full rounded-xl border border-[#E3E6ED] bg-slate-50 px-3 py-2 text-xs text-slate-500"
               />
             </div>
           </div>

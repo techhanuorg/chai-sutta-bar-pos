@@ -118,8 +118,11 @@ class WhatsAppService {
         if (connection === 'open') {
           this.status = 'CONNECTED';
           this.qrDataUrl = null;
-          this.phoneNumber = client.user?.id?.split(':')[0] || 'Linked';
+          const linkedNum = client.user?.id?.split(':')[0] || 'Linked';
+          this.phoneNumber = linkedNum;
           this.lastUpdated = new Date().toISOString();
+          await db.updateSettings({ connectedWhatsappNumber: linkedNum });
+          await db.saveWhatsAppSession(JSON.stringify({ linkedNum, connectedAt: this.lastUpdated }));
         } else if (connection === 'close') {
           const code = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
           if (code !== DisconnectReason.loggedOut) {

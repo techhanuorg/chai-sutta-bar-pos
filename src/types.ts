@@ -106,7 +106,9 @@ export interface PublicSettings {
   taxPercent: number;
   soundAlertsEnabled: boolean;
   customPaymentQrUrl?: string;
+  ownerAlertPhone?: string;
   ownerAlertGroupUrl?: string;
+  connectedWhatsappNumber?: string;
   demoMode: boolean;
   isOpen: boolean;
   todayIST: string;
