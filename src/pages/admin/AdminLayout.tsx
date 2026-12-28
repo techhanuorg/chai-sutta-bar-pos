@@ -51,6 +51,12 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-[#F5F7FA] text-[#141824] lg:flex">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#141824] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
+      >
+        Skip to main content
+      </a>
       {/* Mobile Header */}
       <div className="no-print flex items-center justify-between border-b border-[#E3E6ED] bg-white px-4 py-3 lg:hidden">
         <div className="flex items-center gap-2">
@@ -73,12 +79,12 @@ export default function AdminLayout() {
         <div className="flex h-full flex-col justify-between p-4">
           <div>
             <div className="hidden items-center gap-2.5 px-2 py-2 lg:flex">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C26D2D] font-bold text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#9A4E15] font-bold text-white">
                 CSB
               </div>
               <div>
                 <h2 className="text-sm font-extrabold leading-tight">Chai Sutta Bar</h2>
-                <p className="text-[11px] text-slate-500">{user.role} • Live Demo</p>
+                <p className="text-xs text-slate-600">{user.role} • Live</p>
               </div>
             </div>
 
@@ -122,7 +128,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 sm:p-6">
+      <main id="main-content" className="flex-1 p-4 sm:p-6">
         <Outlet />
       </main>
     </div>

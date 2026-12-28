@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Calendar, IndianRupee, RefreshCw, ShoppingBag, Smartphone } from 'lucide-react';
+import { Calendar, IndianRupee, RefreshCw, ClipboardList, MessageSquare } from 'lucide-react';
 import { apiFetch } from '../../api/client';
 import { AnalyticsSummary, WhatsAppStatus } from '../../types';
 
@@ -30,6 +30,7 @@ export default function Overview() {
   }, [date]);
 
   useEffect(() => {
+    document.title = 'Overview Dashboard — Chai Sutta Bar';
     loadWa();
   }, []);
 
@@ -58,22 +59,23 @@ export default function Overview() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-[#141824]">Overview Dashboard</h1>
-          <p className="text-xs text-slate-500">IST (Asia/Kolkata) midnight daily reset</p>
+          <p className="text-xs text-slate-600">IST (Asia/Kolkata) midnight daily reset</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${badgeClass}`}>
-            <Smartphone className="h-3.5 w-3.5" />
+            <MessageSquare className="h-3.5 w-3.5" />
             <span>WhatsApp: {badgeText}</span>
-            <button onClick={loadWa} title="Refresh status" className="ml-1 hover:opacity-75">
+            <button onClick={loadWa} aria-label="Refresh WhatsApp status" title="Refresh status" className="ml-1 hover:opacity-75">
               <RefreshCw className={`h-3.5 w-3.5 ${refreshingWa ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-[#E3E6ED] bg-white px-3 py-1.5">
-            <Calendar className="h-4 w-4 text-slate-400" />
+          <div className="flex items-center gap-2 rounded-xl border border-slate-400 bg-white px-3 py-1.5">
+            <Calendar className="h-4 w-4 text-slate-600" />
             <input
               type="date"
+              aria-label="Select dashboard date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className="text-xs font-semibold text-[#141824] focus:outline-none"
@@ -104,30 +106,32 @@ export default function Overview() {
 
       {/* Selected Date Breakdown */}
       <div className="rounded-2xl border border-[#E3E6ED] bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-bold text-[#141824]">Selected Date Breakdown ({date})</h2>
+        <h2 className="text-sm font-bold text-[#141824]">
+          Selected Date Breakdown ({date.split('-').reverse().join('-')})
+        </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-4">
           <div className="rounded-xl bg-[#F5F7FA] p-4">
-            <p className="text-xs text-slate-500">Total Revenue</p>
+            <p className="text-xs text-slate-600">Total Revenue</p>
             <p className="mt-1 flex items-center text-lg font-extrabold">
               <IndianRupee className="h-4 w-4" />
               {summary?.selected.totalSales ?? 0}
             </p>
           </div>
           <div className="rounded-xl bg-[#F5F7FA] p-4">
-            <p className="text-xs text-slate-500">Orders</p>
+            <p className="text-xs text-slate-600">Orders</p>
             <p className="mt-1 flex items-center gap-1.5 text-lg font-extrabold">
-              <ShoppingBag className="h-4 w-4 text-[#C26D2D]" />
+              <ClipboardList className="h-4 w-4 text-[#9A4E15]" />
               {summary?.selected.orderCount ?? 0}
             </p>
           </div>
           <div className="rounded-xl bg-[#F5F7FA] p-4">
-            <p className="text-xs text-slate-500">Cash / UPI Split</p>
+            <p className="text-xs text-slate-600">Cash / UPI Split</p>
             <p className="mt-1 text-sm font-bold">
               ₹{summary?.selected.cashSales ?? 0} / ₹{summary?.selected.upiSales ?? 0}
             </p>
           </div>
           <div className="rounded-xl bg-[#F5F7FA] p-4">
-            <p className="text-xs text-slate-500">Bookings</p>
+            <p className="text-xs text-slate-600">Bookings</p>
             <p className="mt-1 text-lg font-extrabold">{summary?.selected.bookingsCount ?? 0}</p>
           </div>
         </div>
