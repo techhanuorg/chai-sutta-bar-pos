@@ -105,6 +105,8 @@ class WhatsAppService {
       const client = makeWASocket({
         auth: state,
         printQRInTerminal: false,
+        browser: ['Chai Sutta Bar', 'Chrome', '120.0.0'],
+        connectTimeoutMs: 60_000,
       });
 
       client.ev.on('creds.update', saveCreds);

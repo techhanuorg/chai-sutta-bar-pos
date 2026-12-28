@@ -131,30 +131,32 @@ export default function WhatsApp() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="space-y-2.5">
             <button
               disabled={loading}
               onClick={handleConnectOwnNumber}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#C26D2D] py-2.5 text-xs font-bold text-white hover:bg-[#A5571E]"
+              className="flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#9A4E15] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#7D3E10] disabled:opacity-50"
             >
-              <QrCode className="h-3.5 w-3.5" />
+              <QrCode className="h-4 w-4 shrink-0" />
               Connect My Number (Scan QR)
             </button>
-            <button
-              disabled={loading}
-              onClick={handleReconnect}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#6E56CF] py-2.5 text-xs font-bold text-white hover:bg-[#5B42C1]"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh QR / Reconnect
-            </button>
-            <button
-              disabled={loading}
-              onClick={handleDisconnect}
-              className="flex items-center justify-center gap-2 rounded-xl border border-[#E3E6ED] px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Disconnect
-            </button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                disabled={loading}
+                onClick={handleReconnect}
+                className="flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#6E56CF] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#5B42C1] disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
+                Refresh QR
+              </button>
+              <button
+                disabled={loading}
+                onClick={handleDisconnect}
+                className="flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#E3E6ED] px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" /> Disconnect
+              </button>
+            </div>
           </div>
         </div>
 
