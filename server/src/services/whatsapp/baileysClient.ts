@@ -18,6 +18,7 @@ let status: WhatsAppStatus = 'DISCONNECTED';
 let latestQrDataUrl: string | null = null;
 let connectedPhone: string | null = null;
 let reconnectAttempts = 0;
+const processedMessageIds = new Set<string>();
 
 const AUTH_DIR = path.join(process.cwd(), '.wa_auth');
 
@@ -94,6 +95,15 @@ export async function initBaileysClient(): Promise<void> {
       for (const msg of m.messages) {
         if (msg.key.fromMe || !msg.key.remoteJid) continue;
         if (msg.key.remoteJid.endsWith('@g.us')) continue; // skip groups
+        const msgId = msg.key.id;
+        if (msgId) {
+          if (processedMessageIds.has(msgId)) continue;
+          processedMessageIds.add(msgId);
+          if (processedMessageIds.size > 1000) {
+            const first = processedMessageIds.values().next().value;
+            if (first) processedMessageIds.delete(first);
+          }
+        }
         const text =
           msg.message?.conversation ||
           msg.message?.extendedTextMessage?.text ||
