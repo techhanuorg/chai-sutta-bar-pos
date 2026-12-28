@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, Printer } from 'lucide-react';
 import { apiFetch } from '../../api/client';
 import { Order } from '../../types';
+import ThermalReceiptModal from '../../components/ThermalReceiptModal';
 
 export default function Orders() {
   const [date, setDate] = useState(() =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   );
   const [orders, setOrders] = useState<Order[]>([]);
+  const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
   const load = (d: string) => {
     apiFetch<Order[]>(`/api/orders?date=${d}`).then(setOrders).catch(() => {});
@@ -101,10 +103,10 @@ export default function Orders() {
                 <td className="p-3.5 text-right">
                   <div className="inline-flex gap-2">
                     <button
-                      onClick={() => printBill(o)}
+                      onClick={() => setReceiptOrder(o)}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#E3E6ED] px-2.5 py-1 font-semibold hover:bg-slate-100"
                     >
-                      <Printer className="h-3.5 w-3.5" /> Bill
+                      <Printer className="h-3.5 w-3.5" /> Print Bill
                     </button>
                     {o.status !== 'COMPLETED' && (
                       <button
@@ -121,6 +123,9 @@ export default function Orders() {
           </tbody>
         </table>
       </div>
+      {receiptOrder && (
+        <ThermalReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />
+      )}
     </div>
   );
 }

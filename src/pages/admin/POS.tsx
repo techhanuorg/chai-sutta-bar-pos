@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Printer, PauseCircle, CheckCircle2, QrCode, Banknote, Plus, Minus, X } from 'lucide-react';
 import { apiFetch } from '../../api/client';
 import { MenuItem, Order, OrderItem, PublicSettings, TableInfo } from '../../types';
+import { buildKotText, buildReceiptText, printBluetoothIntent } from '../../utils/bluetoothPrint';
 
 export default function POS() {
   const [tables, setTables] = useState<TableInfo[]>([]);
@@ -116,23 +117,22 @@ export default function POS() {
   };
 
   const handlePrintThermal = (type: 'KOT' | 'BILL') => {
-    const win = window.open('', '_blank', 'width=320,height=600');
-    if (!win) return;
-    const rows = cart
-      .map((i) => `<tr><td>${i.name} x${i.qty}</td><td style="text-align:right">₹${i.price * i.qty}</td></tr>`)
-      .join('');
-    win.document.write(`
-      <html><body style="font-family:monospace;width:58mm;font-size:12px;margin:0;padding:8px;">
-        <h3 style="text-align:center;margin:0;">CHAI SUTTA BAR</h3>
-        <p style="text-align:center;margin:2px 0;">${type} • ${selectedTable}</p>
-        <hr/>
-        <table style="width:100%;">${rows}</table>
-        <hr/>
-        <p style="text-align:right;font-weight:bold;">TOTAL: ₹${subtotal}</p>
-        <script>window.print();</script>
-      </body></html>
-    `);
-    win.document.close();
+    if (cart.length === 0) return;
+    const draftOrder = {
+      id: 'POS-DRAFT',
+      tableNumber: selectedTable,
+      customerName,
+      customerPhone,
+      items: cart,
+      total: subtotal,
+      paymentMethod: 'CASH' as const,
+      paymentStatus: 'PENDING' as const,
+    };
+    const text = type === 'KOT' ? buildKotText(draftOrder, 32) : buildReceiptText(draftOrder, 32);
+    printBluetoothIntent(text, 'THERMER');
+    if (type === 'KOT' && selectedTable !== 'TAKEAWAY') {
+      void handleHoldTable();
+    }
   };
 
   return (
