@@ -116,6 +116,49 @@ class WhatsAppService {
     void summaryText;
   }
 
+  async generateAIReply(customerMessage: string): Promise<string> {
+    if (!config.geminiApiKey) {
+      return 'Welcome to Chai Sutta Bar! Reply with your order or visit our digital menu to order.';
+    }
+    try {
+      const menu = await db.getMenu();
+      const menuText = menu
+        .filter((m) => m.available)
+        .map((m) => `${m.name} (₹${m.price})`)
+        .join(', ');
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+          config.geminiApiKey
+        )}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `You are the friendly WhatsApp assistant for ${config.restaurantName}. Reply concisely in Hinglish/English. Available menu: ${menuText}. Customer says: "${customerMessage}"`,
+                  },
+                ],
+              },
+            ],
+          }),
+        }
+      );
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      return (
+        data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+        'Welcome to Chai Sutta Bar! How can we help you today?'
+      );
+    } catch {
+      return 'Welcome to Chai Sutta Bar! Please check our digital menu to place your order.';
+    }
+  }
+
   // Backend-only developer error alert (rate-limited, never exposed to frontend)
   async sendDeveloperAlert(err: unknown): Promise<void> {
     const now = Date.now();

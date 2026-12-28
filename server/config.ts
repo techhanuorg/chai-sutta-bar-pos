@@ -18,5 +18,6 @@ export const config = {
   googlePrivateKey: (process.env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
   ownerWhatsappNumber: process.env.OWNER_WHATSAPP_NUMBER || '',
   devAlertWhatsappNumber: process.env.DEV_ALERT_WHATSAPP_NUMBER || '',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
   nodeEnv: process.env.NODE_ENV || 'development',
 };
