@@ -3,7 +3,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Printer, PauseCircle, CheckCircle2, QrCode, Banknote, Plus, Minus, X } from 'lucide-react';
 import { apiFetch } from '../../api/client';
 import { MenuItem, Order, OrderItem, PublicSettings, TableInfo } from '../../types';
-import { buildKotText, buildReceiptText, printBluetoothIntent } from '../../utils/bluetoothPrint';
+import { buildKotText, printBluetoothIntent, printBrowserThermal } from '../../utils/bluetoothPrint';
+import ThermalReceiptModal from '../../components/ThermalReceiptModal';
 
 export default function POS() {
   const [tables, setTables] = useState<TableInfo[]>([]);
@@ -14,6 +15,7 @@ export default function POS() {
   const [customerName, setCustomerName] = useState('Walk-in Guest');
   const [customerPhone, setCustomerPhone] = useState('+919999999999');
   const [upiModalOrder, setUpiModalOrder] = useState<Order | null>(null);
+  const [billModalOrder, setBillModalOrder] = useState<Order | null>(null);
   const [toast, setToast] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [gstEnabled, setGstEnabled] = useState(false);
@@ -118,19 +120,37 @@ export default function POS() {
 
   const handlePrintThermal = (type: 'KOT' | 'BILL') => {
     if (cart.length === 0) return;
-    const draftOrder = {
+    const draftOrder: Order = {
       id: 'POS-DRAFT',
+      tokenNumber: 0,
       tableNumber: selectedTable,
+      orderType: selectedTable === 'TAKEAWAY' ? 'TAKEAWAY' : 'DINE_IN',
       customerName,
       customerPhone,
       items: cart,
+      subtotal,
+      tax: gstAmt,
       total: subtotal,
-      paymentMethod: 'CASH' as const,
-      paymentStatus: 'PENDING' as const,
+      status: 'PLACED',
+      paymentMethod: 'CASH',
+      paymentStatus: 'PENDING',
+      createdAt: new Date().toISOString(),
+      istDate: '',
     };
-    const text = type === 'KOT' ? buildKotText(draftOrder, 32) : buildReceiptText(draftOrder, 32);
-    printBluetoothIntent(text, 'THERMER');
-    if (type === 'KOT' && selectedTable !== 'TAKEAWAY') {
+
+    if (type === 'BILL') {
+      setBillModalOrder(draftOrder);
+      return;
+    }
+
+    const kotText = buildKotText(draftOrder, 32);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      printBluetoothIntent(kotText, 'THERMER');
+    } else {
+      printBrowserThermal(kotText, 58);
+    }
+    if (selectedTable !== 'TAKEAWAY') {
       void handleHoldTable();
     }
   };
@@ -342,6 +362,9 @@ export default function POS() {
             </button>
           </div>
         </div>
+      )}
+      {billModalOrder && (
+        <ThermalReceiptModal order={billModalOrder} onClose={() => setBillModalOrder(null)} />
       )}
     </div>
   );
