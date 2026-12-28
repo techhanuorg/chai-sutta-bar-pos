@@ -11,10 +11,10 @@ import { enqueueWhatsAppMessage } from './whatsapp/messageQueue.js';
 import { sendOrderCompletionReview } from './whatsapp/messageRouter.js';
 
 export type WhatsAppUIStatus =
-  | 'Connected'
-  | 'Scan QR to Connect'
-  | 'Reconnecting...'
-  | 'Disconnected';
+  | 'CONNECTED'
+  | 'SCAN_QR'
+  | 'RECONNECTING'
+  | 'DISCONNECTED';
 
 export interface WhatsAppStatusResponse {
   status: WhatsAppUIStatus;
@@ -26,13 +26,13 @@ export interface WhatsAppStatusResponse {
 function mapStatus(): WhatsAppStatusResponse {
   const s = getWhatsAppState();
   const statusMap: Record<string, WhatsAppUIStatus> = {
-    CONNECTED: 'Connected',
-    QR_READY: 'Scan QR to Connect',
-    RECONNECTING: 'Reconnecting...',
-    DISCONNECTED: 'Disconnected',
+    CONNECTED: 'CONNECTED',
+    QR_READY: 'SCAN_QR',
+    RECONNECTING: 'RECONNECTING',
+    DISCONNECTED: 'DISCONNECTED',
   };
   return {
-    status: statusMap[s.status] || 'Disconnected',
+    status: statusMap[s.status] || 'DISCONNECTED',
     qrDataUrl: s.qrCode || undefined,
     connectedNumber: s.connectedPhone || undefined,
   };
