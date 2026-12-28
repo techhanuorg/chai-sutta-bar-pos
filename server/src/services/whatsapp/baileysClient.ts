@@ -1,5 +1,6 @@
 import makeWASocket, {
   DisconnectReason,
+  downloadMediaMessage,
   fetchLatestBaileysVersion,
   useMultiFileAuthState,
   WASocket,
@@ -97,8 +98,28 @@ export async function initBaileysClient(): Promise<void> {
           msg.message?.conversation ||
           msg.message?.extendedTextMessage?.text ||
           '';
+
+        if (msg.message?.audioMessage) {
+          try {
+            const buffer = (await downloadMediaMessage(msg, 'buffer', {})) as Buffer;
+            await handleIncomingWhatsAppMessage(
+              msg.key.remoteJid,
+              '',
+              msg.pushName || undefined,
+              { buffer, mimeType: msg.message.audioMessage.mimetype || 'audio/ogg' }
+            );
+          } catch (err) {
+            console.error('[WhatsApp] Audio download error:', (err as Error).message);
+          }
+          continue;
+        }
+
         if (text) {
-          await handleIncomingWhatsAppMessage(msg.key.remoteJid, text);
+          await handleIncomingWhatsAppMessage(
+            msg.key.remoteJid,
+            text,
+            msg.pushName || undefined
+          );
         }
       }
     });

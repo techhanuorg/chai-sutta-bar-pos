@@ -121,3 +121,51 @@ Flag isAuthentic=false if the image looks edited, has mismatched fonts, is not a
 
   return { isAuthentic: true, reason: 'Could not verify automatically; please check UTR manually.' };
 }
+
+export async function transcribeAudioWithGemini(
+  base64Audio: string,
+  mimeType: string = 'audio/ogg; codecs=opus'
+): Promise<string | null> {
+  const keys = config.geminiApiKeys;
+  if (keys.length === 0) return null;
+
+  const prompt =
+    'Transcribe this WhatsApp voice note in Hinglish/English/Hindi accurately. Return ONLY the transcribed text, nothing else.';
+
+  for (let attempt = 0; attempt < keys.length; attempt++) {
+    const apiKey = getNextKey();
+    if (!apiKey) break;
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType: mimeType.split(';')[0] || 'audio/ogg', data: base64Audio } },
+              ],
+            },
+          ],
+        }),
+      });
+
+      if (res.status === 429 || res.status === 403) continue;
+      if (!res.ok) continue;
+
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (text) return text;
+    } catch {
+      // rotate to next key
+    }
+  }
+
+  return null;
+}
