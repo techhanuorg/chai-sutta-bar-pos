@@ -148,11 +148,13 @@ class WhatsAppService {
           await db.saveWhatsAppSession(JSON.stringify({ linkedNum, connectedAt: this.lastUpdated }));
         } else if (connection === 'close') {
           const code = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
-          if (code !== DisconnectReason.loggedOut) {
-            this.status = 'DISCONNECTED';
-          } else {
-            this.status = 'DISCONNECTED';
+          if (code === DisconnectReason.restartRequired) {
+            this.status = 'RECONNECTING';
+            this.lastUpdated = new Date().toISOString();
+            void this.startQrPairing();
+            return;
           }
+          this.status = 'DISCONNECTED';
           this.lastUpdated = new Date().toISOString();
         }
       });
