@@ -24,10 +24,11 @@ export function signAuthToken(user: AuthUser): string {
 }
 
 export function setAuthCookie(res: Response, token: string) {
+  const isHttps = res.req?.secure || res.req?.headers['x-forwarded-proto'] === 'https';
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: config.nodeEnv === 'production',
+    secure: Boolean(isHttps),
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
