@@ -30,12 +30,21 @@ export default function POS() {
     setTimeout(() => setToast(''), 3000);
   };
 
-  const addToCart = (m: MenuItem) => {
+  const addToCart = (m: MenuItem, variant: 'R' | 'L' = 'R', addOn = false) => {
     if (!m.available) return;
+    const isLarge = variant === 'L' && m.largePrice != null;
+    const basePrice = isLarge ? m.largePrice! : m.price;
+    const addOnPrice = addOn && m.addOnPrice ? m.addOnPrice : 0;
+    const finalPrice = basePrice + addOnPrice;
+    const variantLabel = m.largePrice != null ? (isLarge ? ' (L)' : ' (R)') : '';
+    const addOnLabel = addOn && m.addOnName ? ` + ${m.addOnName}` : '';
+    const cartKey = `${m.id}-${isLarge ? 'L' : 'R'}-${addOn ? 'A' : 'N'}`;
+    const displayName = `${m.name}${variantLabel}${addOnLabel}`;
+
     setCart((prev) => {
-      const ex = prev.find((i) => i.menuId === m.id);
-      if (ex) return prev.map((i) => (i.menuId === m.id ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { menuId: m.id, name: m.name, price: m.price, qty: 1, isVeg: m.isVeg }];
+      const ex = prev.find((i) => i.menuId === cartKey);
+      if (ex) return prev.map((i) => (i.menuId === cartKey ? { ...i, qty: i.qty + 1 } : i));
+      return [...prev, { menuId: cartKey, name: displayName, price: finalPrice, qty: 1, isVeg: m.isVeg }];
     });
   };
 
@@ -168,18 +177,47 @@ export default function POS() {
         {/* Menu Grid */}
         <div className="grid gap-2.5 sm:grid-cols-2 lg:col-span-2">
           {menu.map((m) => (
-            <button
+            <div
               key={m.id}
-              disabled={!m.available}
-              onClick={() => addToCart(m)}
-              className="flex items-center justify-between rounded-xl border border-[#E3E6ED] bg-white p-3 text-left hover:border-[#C26D2D] disabled:opacity-50"
+              className={`flex flex-col justify-between rounded-xl border border-[#E3E6ED] bg-white p-3 ${
+                !m.available ? 'opacity-50' : ''
+              }`}
             >
-              <div>
-                <p className="text-sm font-bold text-[#141824]">{m.name}</p>
-                <p className="text-xs text-slate-500">{m.category}</p>
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm font-bold text-[#141824]">{m.name}</p>
+                  <p className="text-[11px] text-slate-500">{m.category}</p>
+                </div>
+                <span className="text-sm font-extrabold text-[#C26D2D]">₹{m.price}</span>
               </div>
-              <span className="text-sm font-extrabold text-[#C26D2D]">₹{m.price}</span>
-            </button>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button
+                  disabled={!m.available}
+                  onClick={() => addToCart(m, 'R', false)}
+                  className="rounded-lg bg-[#F5F7FA] px-2.5 py-1 text-[11px] font-bold hover:bg-[#F9EDE0]"
+                >
+                  {m.largePrice != null ? `R ₹${m.price}` : `+ Add ₹${m.price}`}
+                </button>
+                {m.largePrice != null && (
+                  <button
+                    disabled={!m.available}
+                    onClick={() => addToCart(m, 'L', false)}
+                    className="rounded-lg bg-[#F5F7FA] px-2.5 py-1 text-[11px] font-bold hover:bg-[#F9EDE0]"
+                  >
+                    L ₹{m.largePrice}
+                  </button>
+                )}
+                {m.addOnName && m.addOnPrice && (
+                  <button
+                    disabled={!m.available}
+                    onClick={() => addToCart(m, 'R', true)}
+                    className="rounded-lg border border-[#E3E6ED] px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    + {m.addOnName} (+₹{m.addOnPrice})
+                  </button>
+                )}
+              </div>
+            </div>
           ))}
         </div>
 

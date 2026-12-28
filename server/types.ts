@@ -6,11 +6,25 @@ export type PaymentStatus = 'PENDING' | 'UTR_SUBMITTED' | 'PAID' | 'REFUNDED';
 export type PaymentMethod = 'UPI' | 'CASH' | 'CARD';
 export type TableState = 'AVAILABLE' | 'ACTIVE' | 'HOLD' | 'COMPLETED';
 
+export type MenuCategory =
+  | 'CHAI'
+  | 'HOT COFFEE'
+  | 'COLD COFFEE'
+  | 'BITES'
+  | 'BURGER'
+  | 'MAGGI'
+  | 'SANDWICH'
+  | 'PIZZA'
+  | 'PASTA';
+
 export interface MenuItem {
   id: string;
   name: string;
-  category: 'Kulhad Chai' | 'Hot Coffee & Shakes' | 'Bites & Fast Food' | 'Combos';
-  price: number;
+  category: MenuCategory;
+  price: number; // Regular price
+  largePrice?: number; // Optional Large (L) price
+  addOnName?: string; // e.g., 'Sugar Free', 'With Ice Cream', 'With Cheese'
+  addOnPrice?: number; // e.g., 5, 15, 20
   isVeg: boolean;
   available: boolean;
   image: string;

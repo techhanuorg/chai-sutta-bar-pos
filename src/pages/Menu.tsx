@@ -5,7 +5,18 @@ import { apiFetch } from '../api/client';
 import { MenuItem, Order, OrderType, PublicSettings } from '../types';
 import { useCart } from '../context/CartContext';
 
-const CATEGORIES = ['All', 'Kulhad Chai', 'Hot Coffee & Shakes', 'Bites & Fast Food', 'Combos'] as const;
+const CATEGORIES = [
+  'All',
+  'CHAI',
+  'HOT COFFEE',
+  'COLD COFFEE',
+  'BITES',
+  'BURGER',
+  'MAGGI',
+  'SANDWICH',
+  'PIZZA',
+  'PASTA',
+] as const;
 
 export default function Menu() {
   const [searchParams] = useSearchParams();
@@ -28,6 +39,8 @@ export default function Menu() {
   const [error, setError] = useState('');
 
   const { items, addItem, updateQty, clearCart, totalItems, subtotal } = useCart();
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, 'R' | 'L'>>({});
+  const [selectedAddOns, setSelectedAddOns] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     apiFetch<MenuItem[]>('/api/menu').then(setMenu).catch(() => {});
@@ -139,7 +152,12 @@ export default function Menu() {
       <main className="mx-auto max-w-5xl px-4 py-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredMenu.map((item) => {
-            const inCart = items.find((i) => i.menuId === item.id);
+            const variant = selectedVariants[item.id] || 'R';
+            const addOn = Boolean(selectedAddOns[item.id]);
+            const displayPrice =
+              (variant === 'L' && item.largePrice != null ? item.largePrice : item.price) +
+              (addOn && item.addOnPrice ? item.addOnPrice : 0);
+
             return (
               <div
                 key={item.id}
@@ -164,31 +182,65 @@ export default function Menu() {
                       <h3 className="text-sm font-bold text-[#141824]">{item.name}</h3>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-500">{item.description}</p>
-                    <p className="mt-1.5 text-sm font-extrabold text-[#141824]">₹{item.price}</p>
+                    <p className="mt-1.5 text-sm font-extrabold text-[#141824]">₹{displayPrice}</p>
                   </div>
                 </div>
+
+                {item.available && (item.largePrice != null || item.addOnName) && (
+                  <div className="mt-2.5 space-y-1.5 border-t border-[#E3E6ED] pt-2">
+                    {item.largePrice != null && (
+                      <div className="flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVariants((p) => ({ ...p, [item.id]: 'R' }))}
+                          className={`flex-1 rounded-lg py-1 text-[11px] font-bold ${
+                            variant === 'R'
+                              ? 'bg-[#141824] text-white'
+                              : 'border border-[#E3E6ED] text-slate-600'
+                          }`}
+                        >
+                          Regular ₹{item.price}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVariants((p) => ({ ...p, [item.id]: 'L' }))}
+                          className={`flex-1 rounded-lg py-1 text-[11px] font-bold ${
+                            variant === 'L'
+                              ? 'bg-[#141824] text-white'
+                              : 'border border-[#E3E6ED] text-slate-600'
+                          }`}
+                        >
+                          Large ₹{item.largePrice}
+                        </button>
+                      </div>
+                    )}
+                    {item.addOnName && item.addOnPrice && (
+                      <label className="flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700">
+                        <input
+                          type="checkbox"
+                          checked={addOn}
+                          onChange={(e) =>
+                            setSelectedAddOns((p) => ({ ...p, [item.id]: e.target.checked }))
+                          }
+                          className="rounded border-slate-300 text-[#C26D2D]"
+                        />
+                        {item.addOnName} (+₹{item.addOnPrice})
+                      </label>
+                    )}
+                  </div>
+                )}
 
                 <div className="mt-3 flex justify-end">
                   {!item.available ? (
                     <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
                       Out of Stock
                     </span>
-                  ) : inCart ? (
-                    <div className="inline-flex items-center gap-3 rounded-lg border border-[#C26D2D] bg-[#FDF8F3] px-2.5 py-1">
-                      <button onClick={() => updateQty(item.id, -1)} className="text-[#C26D2D]">
-                        <Minus className="h-4 w-4" />
-                      </button>
-                      <span className="text-sm font-bold text-[#141824]">{inCart.qty}</span>
-                      <button onClick={() => updateQty(item.id, 1)} className="text-[#C26D2D]">
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
                   ) : (
                     <button
-                      onClick={() => addItem(item)}
+                      onClick={() => addItem(item, { variant, addOn })}
                       className="rounded-lg bg-[#C26D2D] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#A5571E]"
                     >
-                      + Add
+                      + Add ₹{displayPrice}
                     </button>
                   )}
                 </div>
