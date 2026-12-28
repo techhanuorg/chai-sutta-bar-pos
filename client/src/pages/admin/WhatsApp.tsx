@@ -27,7 +27,12 @@ export default function WhatsApp() {
   }, []);
 
   useEffect(() => {
-    if (status?.status === 'RECONNECTING' || status?.status === 'SCAN_QR') {
+    if (
+      status?.status === 'RECONNECTING' ||
+      status?.status === 'SCAN_QR' ||
+      status?.status === ('Reconnecting...' as string) ||
+      status?.status === ('Scan QR to Connect' as string)
+    ) {
       const t = setInterval(loadStatus, 2500);
       return () => clearInterval(t);
     }

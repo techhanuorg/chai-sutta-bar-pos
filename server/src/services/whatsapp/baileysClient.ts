@@ -130,7 +130,8 @@ export async function initBaileysClient(): Promise<void> {
           setTimeout(() => void initBaileysClient(), 1500);
         } else if (isRestartOrClosed) {
           status = 'RECONNECTING';
-          console.log(`[WhatsApp] Restart/Closed (${statusCode}). Recreating socket in 2.5s...`);
+          await persistSessionToDb();
+          console.log(`[WhatsApp] Restart/Closed (${statusCode}). Persisted creds & recreating socket in 2.5s...`);
           setTimeout(() => void initBaileysClient(), 2500);
         } else {
           status = 'RECONNECTING';
