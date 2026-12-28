@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import makeWASocket, {
   DisconnectReason,
+  fetchLatestBaileysVersion,
   useMultiFileAuthState,
 } from '@whiskeysockets/baileys';
 import path from 'path';
@@ -102,7 +103,9 @@ class WhatsAppService {
     try {
       const authDir = path.join(os.tmpdir(), 'csb-wa-auth');
       const { state, saveCreds } = await useMultiFileAuthState(authDir);
+      const { version } = await fetchLatestBaileysVersion();
       const client = makeWASocket({
+        version,
         auth: state,
         printQRInTerminal: false,
         browser: ['Chai Sutta Bar', 'Chrome', '120.0.0'],
