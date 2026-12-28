@@ -145,6 +145,7 @@ export class DemoAdapter implements DbAdapter {
   private payments: PaymentRecord[] = [];
   private expenses: ExpenseRecord[] = [];
   private staff: StaffMember[] = [
+    { id: 'st-0', name: 'Owner', phone: '+918470901434', role: 'OWNER', active: true },
     { id: 'st-1', name: 'Aarav Sharma', phone: '+919876543210', role: 'OWNER', active: true },
     { id: 'st-2', name: 'Priya Verma', phone: '+919822334455', role: 'MANAGER', active: true },
     { id: 'st-3', name: 'Rohan Das', phone: '+919811223344', role: 'STAFF', active: true },
