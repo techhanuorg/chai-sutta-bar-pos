@@ -67,23 +67,35 @@ export async function initBaileysClient(): Promise<void> {
 
       if (connection === 'close') {
         const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
-        const isLoggedOut = statusCode === DisconnectReason.loggedOut;
-        const isRestartRequired = statusCode === DisconnectReason.restartRequired;
+        const reasonMsg = (lastDisconnect?.error as Error)?.message || 'unknown';
+        const isCorruptOrLoggedOut =
+          statusCode === DisconnectReason.loggedOut ||
+          statusCode === DisconnectReason.badSession ||
+          statusCode === 401;
+        const isRestartOrClosed =
+          statusCode === DisconnectReason.restartRequired ||
+          statusCode === DisconnectReason.connectionClosed ||
+          statusCode === 515 ||
+          statusCode === 428;
 
-        if (isLoggedOut) {
+        console.error(`[WhatsApp] Disconnected | statusCode=${statusCode ?? 'none'} | reason=${reasonMsg}`);
+
+        if (isCorruptOrLoggedOut) {
           status = 'DISCONNECTED';
           latestQrDataUrl = null;
           connectedPhone = null;
+          reconnectAttempts = 0;
           fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-          console.log('[WhatsApp] Logged out. Auth cleared.');
-        } else if (isRestartRequired) {
+          console.log('[WhatsApp] Session loggedOut/badSession. Wiped auth & generating fresh QR...');
+          setTimeout(() => void initBaileysClient(), 1500);
+        } else if (isRestartOrClosed) {
           status = 'RECONNECTING';
-          console.log('[WhatsApp] Restart required (515). Reconnecting immediately...');
-          void initBaileysClient();
+          console.log(`[WhatsApp] Restart/Closed (${statusCode}). Recreating socket in 2.5s...`);
+          setTimeout(() => void initBaileysClient(), 2500);
         } else {
           status = 'RECONNECTING';
           reconnectAttempts += 1;
-          const delayMs = Math.min(30000, 1000 * Math.pow(2, reconnectAttempts));
+          const delayMs = Math.min(30000, 2000 * Math.pow(2, reconnectAttempts));
           console.log(`[WhatsApp] Connection closed (${statusCode}). Reconnecting in ${delayMs}ms...`);
           setTimeout(() => void initBaileysClient(), delayMs);
         }
