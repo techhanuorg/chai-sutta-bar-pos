@@ -5,7 +5,7 @@ const hasSheetId = Boolean(process.env.GOOGLE_SHEET_ID && process.env.GOOGLE_SHE
 
 export const config = {
   port: Number(process.env.PORT || 3000),
-  demoMode: process.env.DEMO_MODE === 'true' || !hasSheetId,
+  demoMode: !hasSheetId && process.env.DEMO_MODE === 'true',
   restaurantName: process.env.RESTAURANT_NAME || 'Chai Sutta Bar',
   timezone: process.env.TIMEZONE || 'Asia/Kolkata',
   upiId: process.env.UPI_ID || 'csb.demo@okaxis',
