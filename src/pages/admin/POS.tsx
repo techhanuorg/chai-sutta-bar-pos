@@ -14,6 +14,8 @@ export default function POS() {
   const [customerPhone, setCustomerPhone] = useState('+919999999999');
   const [upiModalOrder, setUpiModalOrder] = useState<Order | null>(null);
   const [toast, setToast] = useState('');
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [gstEnabled, setGstEnabled] = useState(false);
 
   const loadAll = () => {
     apiFetch<TableInfo[]>('/api/tables').then(setTables).catch(() => {});
@@ -54,7 +56,10 @@ export default function POS() {
     );
   };
 
-  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const rawSubtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const discountAmt = Math.round((rawSubtotal * discountPercent) / 100);
+  const gstAmt = gstEnabled ? Math.round(((rawSubtotal - discountAmt) * 5) / 100) : 0;
+  const subtotal = Math.max(0, rawSubtotal - discountAmt + gstAmt);
 
   const handleHoldTable = async () => {
     if (selectedTable === 'TAKEAWAY' || cart.length === 0) return;

@@ -65,6 +65,27 @@ export default function Payment() {
 
         <p className="text-xs font-medium text-slate-600">UPI ID: {settings.upiId}</p>
 
+        <div className="mt-3 flex justify-center gap-2">
+          <a
+            href={upiUri}
+            className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white"
+          >
+            Open GPay / UPI
+          </a>
+          <a
+            href={upiUri}
+            className="rounded-lg bg-purple-700 px-3 py-1.5 text-xs font-bold text-white"
+          >
+            PhonePe
+          </a>
+          <a
+            href={upiUri}
+            className="rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-bold text-white"
+          >
+            Paytm
+          </a>
+        </div>
+
         <div className="mt-5 space-y-3 text-left">
           <label className="block text-xs font-semibold text-slate-700">
             Enter 12-digit UPI UTR / Reference Number

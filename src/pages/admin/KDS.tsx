@@ -15,6 +15,16 @@ export default function KDS() {
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [mobileLane, setMobileLane] = useState(0);
 
+  const getSlaColor = (createdAt: string) => {
+    const mins = Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000);
+    if (mins >= 10) return 'bg-red-100 text-red-700';
+    if (mins >= 5) return 'bg-amber-100 text-amber-700';
+    return 'bg-emerald-100 text-emerald-700';
+  };
+
+  const getSlaMins = (createdAt: string) =>
+    Math.max(0, Math.floor((Date.now() - new Date(createdAt).getTime()) / 60000));
+
   const loadOrders = () => {
     apiFetch<Order[]>('/api/orders').then(setOrders).catch(() => {});
   };
@@ -132,7 +142,9 @@ export default function KDS() {
                       <span className="text-sm font-extrabold text-[#141824]">
                         #{order.tokenNumber} • {order.tableNumber}
                       </span>
-                      <span className="text-xs font-medium text-slate-500">{order.customerName}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${getSlaColor(order.createdAt)}`}>
+                        {getSlaMins(order.createdAt)}m
+                      </span>
                     </div>
 
                     <div className="mt-2.5 space-y-1.5">

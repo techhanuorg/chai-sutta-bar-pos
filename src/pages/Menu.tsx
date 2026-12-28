@@ -41,6 +41,9 @@ export default function Menu() {
   const { items, addItem, updateQty, clearCart, totalItems, subtotal } = useCart();
   const [selectedVariants, setSelectedVariants] = useState<Record<string, 'R' | 'L'>>({});
   const [selectedAddOns, setSelectedAddOns] = useState<Record<string, boolean>>({});
+  const [kulhadTheme, setKulhadTheme] = useState(false);
+  const [customNote, setCustomNote] = useState('Normal');
+  const [tipAmount, setTipAmount] = useState(0);
 
   useEffect(() => {
     apiFetch<MenuItem[]>('/api/menu').then(setMenu).catch(() => {});
@@ -85,6 +88,7 @@ export default function Menu() {
           customerPhone: customerPhone.trim(),
           items,
           paymentMethod,
+          notes: `${customNote}${tipAmount > 0 ? ` | Tip: ₹${tipAmount}` : ''}`,
         }),
       });
       clearCart();
@@ -102,22 +106,30 @@ export default function Menu() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] pb-24">
-      <header className="sticky top-0 z-20 border-b border-[#E3E6ED] bg-white px-4 py-3.5">
+    <div className={`min-h-screen pb-24 transition-colors ${kulhadTheme ? 'bg-[#1C140F] text-[#F9EDE0]' : 'bg-[#F5F7FA] text-[#141824]'}`}>
+      <header className={`sticky top-0 z-20 border-b px-4 py-3.5 ${kulhadTheme ? 'border-[#3A281E] bg-[#261B14]' : 'border-[#E3E6ED] bg-white'}`}>
         <div className="mx-auto flex max-w-5xl items-center justify-between">
           <div>
-            <h1 className="text-lg font-bold text-[#141824]">
+            <h1 className="text-lg font-bold">
               {settings?.restaurantName || 'Chai Sutta Bar'}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs opacity-70">
               {tableParam ? `Ordering for Table ${tableParam}` : 'Digital QR Menu'}
             </p>
           </div>
-          {settings && !settings.isOpen && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-              <Clock className="h-3.5 w-3.5" /> Closed • Orders Scheduled for Tomorrow
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setKulhadTheme(!kulhadTheme)}
+              className="rounded-full border border-[#C26D2D]/40 px-3 py-1 text-xs font-bold text-[#C26D2D]"
+            >
+              {kulhadTheme ? '☀️ Light' : '🌙 Kulhad Dark'}
+            </button>
+            {settings && !settings.isOpen && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                <Clock className="h-3.5 w-3.5" /> Closed • Scheduled
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="mx-auto mt-3 max-w-5xl">
@@ -315,8 +327,43 @@ export default function Menu() {
                 placeholder="+91XXXXXXXXXX"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-                className="w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-sm text-[#141824]"
               />
+
+              <div className="flex flex-wrap gap-1.5">
+                {['Normal', 'Less Sugar', 'Extra Kadak', 'No Ice', 'Less Spicy'].map((pref) => (
+                  <button
+                    key={pref}
+                    type="button"
+                    onClick={() => setCustomNote(pref)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                      customNote === pref
+                        ? 'bg-[#C26D2D] text-white'
+                        : 'border border-[#E3E6ED] text-slate-600'
+                    }`}
+                  >
+                    {pref}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span className="font-semibold">Add Tip:</span>
+                <div className="flex gap-1.5">
+                  {[0, 10, 20, 50].map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTipAmount(t)}
+                      className={`rounded-lg px-2.5 py-1 font-bold ${
+                        tipAmount === t ? 'bg-[#6E56CF] text-white' : 'border border-[#E3E6ED]'
+                      }`}
+                    >
+                      {t === 0 ? 'None' : `₹${t}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div className="flex gap-2">
                 {(['UPI', 'CASH'] as const).map((m) => (
