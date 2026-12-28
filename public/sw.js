@@ -1,5 +1,5 @@
-const CACHE_NAME = 'csb-pos-v1';
-const STATIC_ASSETS = ['/', '/menu', '/manifest.json'];
+const CACHE_NAME = 'csb-pos-v2';
+const STATIC_ASSETS = ['/manifest.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -31,6 +31,14 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Network-first for HTML/navigation so new deployments never serve stale chunk hashes
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('/'))
     );
     return;
   }
