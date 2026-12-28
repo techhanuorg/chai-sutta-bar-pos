@@ -1,0 +1,130 @@
+import makeWASocket, {
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  useMultiFileAuthState,
+  WASocket,
+} from '@whiskeysockets/baileys';
+import QRCode from 'qrcode';
+import fs from 'fs';
+import path from 'path';
+import { config } from '../../config.js';
+import { handleIncomingWhatsAppMessage, normalizeIndianPhone } from './messageRouter.js';
+
+export type WhatsAppStatus = 'DISCONNECTED' | 'QR_READY' | 'RECONNECTING' | 'CONNECTED';
+
+let sock: WASocket | null = null;
+let status: WhatsAppStatus = 'DISCONNECTED';
+let latestQrDataUrl: string | null = null;
+let connectedPhone: string | null = null;
+let reconnectAttempts = 0;
+
+const AUTH_DIR = path.join(process.cwd(), '.wa_auth');
+
+export function getWhatsAppState() {
+  return {
+    status,
+    qrCode: latestQrDataUrl,
+    connectedPhone,
+  };
+}
+
+export async function initBaileysClient(): Promise<void> {
+  try {
+    if (!fs.existsSync(AUTH_DIR)) {
+      fs.mkdirSync(AUTH_DIR, { recursive: true });
+    }
+    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    const { version } = await fetchLatestBaileysVersion();
+
+    sock = makeWASocket({
+      version,
+      auth: state,
+      printQRInTerminal: false,
+      browser: [config.cafeName, 'Chrome', '120.0.0'],
+      syncFullHistory: false,
+    });
+
+    sock.ev.on('creds.update', saveCreds);
+
+    sock.ev.on('connection.update', async (update) => {
+      const { connection, lastDisconnect, qr } = update;
+
+      if (qr) {
+        status = 'QR_READY';
+        latestQrDataUrl = await QRCode.toDataURL(qr);
+      }
+
+      if (connection === 'open') {
+        status = 'CONNECTED';
+        latestQrDataUrl = null;
+        reconnectAttempts = 0;
+        const jid = sock?.user?.id || '';
+        connectedPhone = jid ? normalizeIndianPhone(jid.split(':')[0] || jid.split('@')[0]) : null;
+        console.log(`[WhatsApp] Connected as ${connectedPhone || 'unknown'}`);
+      }
+
+      if (connection === 'close') {
+        const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
+        const isLoggedOut = statusCode === DisconnectReason.loggedOut;
+        const isRestartRequired = statusCode === DisconnectReason.restartRequired;
+
+        if (isLoggedOut) {
+          status = 'DISCONNECTED';
+          latestQrDataUrl = null;
+          connectedPhone = null;
+          fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+          console.log('[WhatsApp] Logged out. Auth cleared.');
+        } else if (isRestartRequired) {
+          status = 'RECONNECTING';
+          console.log('[WhatsApp] Restart required (515). Reconnecting immediately...');
+          void initBaileysClient();
+        } else {
+          status = 'RECONNECTING';
+          reconnectAttempts += 1;
+          const delayMs = Math.min(30000, 1000 * Math.pow(2, reconnectAttempts));
+          console.log(`[WhatsApp] Connection closed (${statusCode}). Reconnecting in ${delayMs}ms...`);
+          setTimeout(() => void initBaileysClient(), delayMs);
+        }
+      }
+    });
+
+    sock.ev.on('messages.upsert', async (m) => {
+      if (m.type !== 'notify') return;
+      for (const msg of m.messages) {
+        if (msg.key.fromMe || !msg.key.remoteJid) continue;
+        if (msg.key.remoteJid.endsWith('@g.us')) continue; // skip groups
+        const text =
+          msg.message?.conversation ||
+          msg.message?.extendedTextMessage?.text ||
+          '';
+        if (text) {
+          await handleIncomingWhatsAppMessage(msg.key.remoteJid, text);
+        }
+      }
+    });
+  } catch (err) {
+    status = 'DISCONNECTED';
+    console.error('[WhatsApp] Init error:', (err as Error).message);
+  }
+}
+
+export async function sendWhatsAppMessage(phone: string, text: string): Promise<void> {
+  if (!sock || status !== 'CONNECTED') return;
+  const digits = phone.replace(/\D/g, '');
+  const jid = `${digits}@s.whatsapp.net`;
+  await sock.sendMessage(jid, { text });
+}
+
+export async function logoutWhatsApp(): Promise<void> {
+  try {
+    if (sock) {
+      await sock.logout();
+    }
+  } catch {
+    // ignore
+  }
+  status = 'DISCONNECTED';
+  latestQrDataUrl = null;
+  connectedPhone = null;
+  fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+}

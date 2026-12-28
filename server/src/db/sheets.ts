@@ -15,10 +15,46 @@ import {
   TableInfo,
 } from '../types.js';
 
+export const SHEET_TABS_SCHEMA: Record<string, string[]> = {
+  MenuCategories: ['category_id', 'name', 'sort_order', 'is_active'],
+  MenuItems: [
+    'item_id', 'category_id', 'name', 'short_description', 'price_inr', 'large_price_inr',
+    'addon_name', 'addon_price_inr', 'tax_percent', 'is_veg', 'is_available', 'image_url',
+    'created_at', 'updated_at',
+  ],
+  Orders: [
+    'order_id', 'token_number', 'order_source', 'order_type', 'table_number',
+    'customer_name', 'customer_phone', 'order_status', 'payment_status',
+    'subtotal_inr', 'tip_inr', 'total_inr', 'created_at',
+  ],
+  OrderItems: [
+    'order_item_id', 'order_id', 'item_id', 'name', 'variant', 'addons',
+    'customization', 'qty', 'price_inr', 'total_inr',
+  ],
+  Payments: [
+    'payment_id', 'order_id', 'method', 'amount_inr', 'status', 'utr_number',
+    'verified_at', 'created_at',
+  ],
+  Refunds: ['refund_id', 'order_id', 'amount_inr', 'reason', 'approved_by', 'created_at'],
+  Bookings: [
+    'booking_id', 'booking_type', 'customer_name', 'customer_phone', 'guests',
+    'booking_date', 'status', 'notes', 'created_at',
+  ],
+  Customers: ['customer_id', 'name', 'phone', 'total_orders', 'last_order_at'],
+  InventoryItems: ['item_id', 'name', 'unit', 'current_stock', 'min_stock', 'updated_at'],
+  Expenses: ['expense_id', 'title', 'category', 'amount_inr', 'notes', 'created_at'],
+  Staff: ['staff_id', 'name', 'phone', 'role', 'pin', 'is_active', 'created_at'],
+  Offers: ['offer_id', 'code', 'title', 'discount_percent', 'min_order_inr', 'is_active'],
+  Gallery: ['media_id', 'title', 'image_url', 'category', 'created_at'],
+  Settings: ['key', 'value', 'updated_at'],
+  AuditLogs: ['log_id', 'actor', 'action', 'details', 'created_at'],
+  WhatsAppSession: ['key', 'value', 'updated_at'],
+};
+
 /**
  * Google Sheets API v4 Adapter
- * Uses tabs: WhatsAppSession, Orders, Menu, Bookings, Payments, AuditLogs, Expenses, Settings
- * Falls back to DemoAdapter in-memory cache for fast reads while syncing writes to Google Sheets.
+ * Automatically verifies/creates all 16 tabs in Google Sheets.
+ * Uses in-memory cache for fast reads while syncing writes to Google Sheets.
  */
 export class SheetsAdapter implements DbAdapter {
   private sheets: sheets_v4.Sheets;
@@ -34,6 +70,35 @@ export class SheetsAdapter implements DbAdapter {
     this.sheets = google.sheets({ version: 'v4', auth });
     this.spreadsheetId = config.googleSheetId;
     this.fallback = new DemoAdapter();
+    void this.ensureAllTabs();
+  }
+
+  async ensureAllTabs(): Promise<void> {
+    if (!this.spreadsheetId || !config.googleServiceAccountEmail || !config.googlePrivateKey) return;
+    try {
+      const meta = await this.sheets.spreadsheets.get({ spreadsheetId: this.spreadsheetId });
+      const existing = new Set((meta.data.sheets || []).map((s) => s.properties?.title || ''));
+      const missing = Object.keys(SHEET_TABS_SCHEMA).filter((t) => !existing.has(t));
+      if (missing.length > 0) {
+        await this.sheets.spreadsheets.batchUpdate({
+          spreadsheetId: this.spreadsheetId,
+          requestBody: {
+            requests: missing.map((title) => ({ addSheet: { properties: { title } } })),
+          },
+        });
+        for (const tab of missing) {
+          await this.sheets.spreadsheets.values.update({
+            spreadsheetId: this.spreadsheetId,
+            range: `${tab}!A1`,
+            valueInputOption: 'USER_ENTERED',
+            requestBody: { values: [SHEET_TABS_SCHEMA[tab]] },
+          });
+        }
+        console.log(`[SheetsAdapter] Created missing tabs: ${missing.join(', ')}`);
+      }
+    } catch (err) {
+      console.error('[SheetsAdapter] Failed to verify/create 16 tabs:', (err as Error).message);
+    }
   }
 
   private async appendRow(tab: string, values: (string | number | boolean)[]) {

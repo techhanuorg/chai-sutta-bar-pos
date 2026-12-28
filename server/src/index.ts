@@ -21,10 +21,23 @@ app.use(
     contentSecurityPolicy: false,
   })
 );
-app.use(compression());
+app.use(
+  compression({
+    filter: (req, res) => {
+      if (req.path === '/api/events') return false;
+      return compression.filter(req, res);
+    },
+  })
+);
 app.use(
   cors({
-    origin: true,
+    origin: (origin, cb) => {
+      if (!origin || config.nodeEnv !== 'production' || config.allowedOrigins.includes(origin)) {
+        cb(null, true);
+      } else {
+        cb(null, false);
+      }
+    },
     credentials: true,
   })
 );
@@ -32,14 +45,16 @@ app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 
 // Health check
-app.get('/health', (_req, res) => {
+const healthHandler = (_req: express.Request, res: express.Response) => {
   res.json({
     status: 'ok',
-    service: config.restaurantName,
+    service: config.cafeName,
     demoMode: config.demoMode,
     timestamp: new Date().toISOString(),
   });
-});
+};
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
 // API routes
 app.use('/api', apiRouter);

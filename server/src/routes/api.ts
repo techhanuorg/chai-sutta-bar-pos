@@ -11,6 +11,7 @@ import {
 } from '../middleware/auth.js';
 import { whatsappService } from '../services/whatsapp.js';
 import { getISTDateString, isCafeOpen, OrderStatus, PaymentMethod } from '../types.js';
+import { menuCache, PUBLIC_CDN_CACHE_HEADER, settingsCache } from '../utils/publicCache.js';
 
 export const apiRouter = Router();
 
@@ -34,19 +35,24 @@ const orderLimiter = rateLimit({
   message: { error: 'Too many orders placed. Please wait a moment.' },
 });
 
-// Public Settings & Menu
+// Public Settings & Menu (90s coalesced cache + CDN headers)
 apiRouter.get('/settings/public', async (_req, res) => {
-  const settings = await db.getSettings();
-  res.json({
-    ...settings,
-    demoMode: config.demoMode,
-    isOpen: isCafeOpen(settings.openTime, settings.closeTime),
-    todayIST: getISTDateString(),
+  const payload = await settingsCache.getOrLoad(async () => {
+    const settings = await db.getSettings();
+    return {
+      ...settings,
+      demoMode: config.demoMode,
+      isOpen: isCafeOpen(settings.openTime, settings.closeTime),
+      todayIST: getISTDateString(),
+    };
   });
+  res.setHeader('Cache-Control', PUBLIC_CDN_CACHE_HEADER);
+  res.json(payload);
 });
 
 apiRouter.get('/menu', async (_req, res) => {
-  const menu = await db.getMenu();
+  const menu = await menuCache.getOrLoad(() => db.getMenu());
+  res.setHeader('Cache-Control', PUBLIC_CDN_CACHE_HEADER);
   res.json(menu);
 });
 
@@ -391,6 +397,7 @@ apiRouter.get('/audit-logs', requireAuth, async (_req, res) => {
 
 apiRouter.patch('/settings', requireAuth, requireRole('OWNER', 'ADMIN'), async (req, res) => {
   const updated = await db.updateSettings(req.body);
+  settingsCache.invalidate();
   res.json(updated);
 });
 
