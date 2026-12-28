@@ -26,6 +26,7 @@ export interface WhatsAppStatusResponse {
 }
 
 class WhatsAppService {
+  private client: ReturnType<typeof makeWASocket> | null = null;
   private status: WhatsAppUIStatus = config.demoMode ? 'CONNECTED' : 'DISCONNECTED';
   private qrDataUrl: string | null = null;
   private phoneNumber: string | null = config.demoMode ? '+919876543210' : null;
@@ -110,6 +111,23 @@ class WhatsAppService {
         printQRInTerminal: false,
         browser: ['Chai Sutta Bar', 'Chrome', '120.0.0'],
         connectTimeoutMs: 60_000,
+      });
+      this.client = client;
+
+      client.ev.on('messages.upsert', async ({ messages }) => {
+        for (const msg of messages) {
+          if (msg.key.fromMe || !msg.message) continue;
+          const jid = msg.key.remoteJid;
+          if (!jid || jid.endsWith('@g.us')) continue;
+          const text =
+            msg.message.conversation ||
+            msg.message.extendedTextMessage?.text ||
+            '';
+          if (text.trim()) {
+            const reply = await this.generateAIReply(text);
+            await client.sendMessage(jid, { text: reply }).catch(() => {});
+          }
+        }
       });
 
       client.ev.on('creds.update', saveCreds);
