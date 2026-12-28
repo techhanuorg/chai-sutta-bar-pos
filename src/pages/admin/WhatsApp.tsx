@@ -38,6 +38,16 @@ export default function WhatsApp() {
     }
   };
 
+  const handleConnectOwnNumber = async () => {
+    setLoading(true);
+    try {
+      const res = await apiFetch<WhatsAppStatus>('/api/whatsapp/connect-qr', { method: 'POST' });
+      setStatus(res);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleDisconnect = async () => {
     setLoading(true);
     try {
@@ -114,7 +124,15 @@ export default function WhatsApp() {
             </div>
           )}
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              disabled={loading}
+              onClick={handleConnectOwnNumber}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#C26D2D] py-2.5 text-xs font-bold text-white hover:bg-[#A5571E]"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              Connect My Number (Scan QR)
+            </button>
             <button
               disabled={loading}
               onClick={handleReconnect}

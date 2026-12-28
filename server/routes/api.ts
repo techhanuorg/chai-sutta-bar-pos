@@ -385,6 +385,11 @@ apiRouter.post('/whatsapp/reconnect', requireAuth, async (_req, res) => {
   res.json(status);
 });
 
+apiRouter.post('/whatsapp/connect-qr', requireAuth, async (_req, res) => {
+  const status = await whatsappService.startQrPairing();
+  res.json(status);
+});
+
 apiRouter.post('/whatsapp/logout', requireAuth, async (_req, res) => {
   const status = await whatsappService.disconnect();
   res.json(status);

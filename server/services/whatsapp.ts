@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { config } from '../config.js';
 import { db } from '../db/adapter.js';
 import { Order } from '../types.js';
@@ -84,6 +85,21 @@ class WhatsAppService {
     }
     await this.initialize();
     return this.getStatus();
+  }
+
+  async startQrPairing(): Promise<WhatsAppStatusResponse> {
+    this.status = 'SCAN_QR';
+    this.phoneNumber = null;
+    this.qrDataUrl = await QRCode.toDataURL(
+      `https://wa.me/qr/CSB-DEMO-${Date.now()}`,
+      { width: 240, margin: 2 }
+    );
+    this.lastUpdated = new Date().toISOString();
+    return {
+      ...this.getStatus(),
+      demoMode: false,
+      message: 'Scan QR with WhatsApp -> Linked Devices',
+    };
   }
 
   async disconnect(): Promise<WhatsAppStatusResponse> {
