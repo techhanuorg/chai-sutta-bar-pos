@@ -48,13 +48,21 @@ class WhatsAppService {
   }
 
   async reconnect(): Promise<WhatsAppStatusResponse> {
-    await initBaileysClient();
-    return mapStatus();
+    void initBaileysClient();
+    const current = mapStatus();
+    if (current.status === 'DISCONNECTED') {
+      return { ...current, status: 'RECONNECTING' };
+    }
+    return current;
   }
 
   async startQrPairing(): Promise<WhatsAppStatusResponse> {
-    await initBaileysClient();
-    return mapStatus();
+    void initBaileysClient();
+    const current = mapStatus();
+    if (current.status === 'DISCONNECTED') {
+      return { ...current, status: 'RECONNECTING' };
+    }
+    return current;
   }
 
   async disconnect(): Promise<WhatsAppStatusResponse> {
