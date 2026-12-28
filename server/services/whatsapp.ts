@@ -1,4 +1,10 @@
 import QRCode from 'qrcode';
+import makeWASocket, {
+  DisconnectReason,
+  useMultiFileAuthState,
+} from '@whiskeysockets/baileys';
+import path from 'path';
+import os from 'os';
 import { config } from '../config.js';
 import { db } from '../db/adapter.js';
 import { Order } from '../types.js';
@@ -88,18 +94,58 @@ class WhatsAppService {
   }
 
   async startQrPairing(): Promise<WhatsAppStatusResponse> {
-    this.status = 'SCAN_QR';
+    this.status = 'RECONNECTING';
+    this.qrDataUrl = null;
     this.phoneNumber = null;
-    this.qrDataUrl = await QRCode.toDataURL(
-      `https://wa.me/qr/CSB-DEMO-${Date.now()}`,
-      { width: 240, margin: 2 }
-    );
     this.lastUpdated = new Date().toISOString();
-    return {
-      ...this.getStatus(),
-      demoMode: false,
-      message: 'Scan QR with WhatsApp -> Linked Devices',
-    };
+
+    try {
+      const authDir = path.join(os.tmpdir(), 'csb-wa-auth');
+      const { state, saveCreds } = await useMultiFileAuthState(authDir);
+      const client = makeWASocket({
+        auth: state,
+        printQRInTerminal: false,
+      });
+
+      client.ev.on('creds.update', saveCreds);
+      client.ev.on('connection.update', async (update) => {
+        const { connection, lastDisconnect, qr } = update;
+        if (qr) {
+          this.status = 'SCAN_QR';
+          this.qrDataUrl = await QRCode.toDataURL(qr, { width: 240, margin: 2 });
+          this.lastUpdated = new Date().toISOString();
+        }
+        if (connection === 'open') {
+          this.status = 'CONNECTED';
+          this.qrDataUrl = null;
+          this.phoneNumber = client.user?.id?.split(':')[0] || 'Linked';
+          this.lastUpdated = new Date().toISOString();
+        } else if (connection === 'close') {
+          const code = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
+          if (code !== DisconnectReason.loggedOut) {
+            this.status = 'DISCONNECTED';
+          } else {
+            this.status = 'DISCONNECTED';
+          }
+          this.lastUpdated = new Date().toISOString();
+        }
+      });
+
+      // Wait briefly for the first QR event
+      await new Promise((r) => setTimeout(r, 2500));
+      return {
+        ...this.getStatus(),
+        demoMode: false,
+      };
+    } catch {
+      this.status = 'DISCONNECTED';
+      this.lastUpdated = new Date().toISOString();
+      return {
+        ...this.getStatus(),
+        demoMode: false,
+        message: this.sanitizeError(),
+      };
+    }
   }
 
   async disconnect(): Promise<WhatsAppStatusResponse> {
