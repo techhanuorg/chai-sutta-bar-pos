@@ -379,3 +379,45 @@ apiRouter.post('/whatsapp/logout', requireAuth, async (_req, res) => {
   const status = await whatsappService.disconnect();
   res.json(status);
 });
+
+// WhatsApp Incoming Order & Fake Payment Screenshot Detector Webhook
+apiRouter.post('/whatsapp/webhook', orderLimiter, async (req, res) => {
+  const { phone, message, orderId, screenshotBase64 } = req.body as {
+    phone?: string;
+    message?: string;
+    orderId?: string;
+    screenshotBase64?: string;
+  };
+
+  if (screenshotBase64 && orderId) {
+    const order = await db.getOrderById(orderId);
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    const settings = await db.getSettings();
+    const check = await whatsappService.verifyPaymentScreenshot(
+      screenshotBase64,
+      order.total,
+      settings.upiId
+    );
+    if (check.isAuthentic && check.extractedUtr) {
+      await db.updateOrder(order.id, {
+        paymentStatus: 'UTR_SUBMITTED',
+        utrNumber: check.extractedUtr,
+      });
+    } else {
+      await db.addAuditLog({
+        actor: phone || 'WhatsApp User',
+        role: 'STAFF',
+        action: 'FAKE_PAYMENT_FLAGGED',
+        details: `Suspicious screenshot for ${order.id}: ${check.reason}`,
+      });
+    }
+    res.json({ verification: check });
+    return;
+  }
+
+  const reply = await whatsappService.generateAIReply(message || 'Hi');
+  res.json({ reply });
+});

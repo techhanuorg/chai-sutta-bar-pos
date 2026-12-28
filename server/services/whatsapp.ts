@@ -159,6 +159,64 @@ class WhatsAppService {
     }
   }
 
+  /**
+   * Fake Payment Screenshot Detector (Gemini Vision)
+   * Checks if a UPI payment screenshot is authentic, matches expectedAmount, and extracts UTR.
+   */
+  async verifyPaymentScreenshot(
+    screenshotBase64: string,
+    expectedAmount: number,
+    expectedUpiId: string
+  ): Promise<{ isAuthentic: boolean; confidence: number; extractedUtr?: string; reason: string }> {
+    if (!config.geminiApiKey) {
+      return {
+        isAuthentic: false,
+        confidence: 0,
+        reason: 'Manual verification required: AI verification key not configured.',
+      };
+    }
+    try {
+      const cleanBase64 = screenshotBase64.replace(/^data:image\/\w+;base64,/, '');
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+          config.geminiApiKey
+        )}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `Analyze this UPI payment screenshot for fraud/tampering. Expected amount: ₹${expectedAmount}, Expected UPI: ${expectedUpiId}. Reply ONLY in JSON: {"isAuthentic": boolean, "confidence": number (0-100), "extractedUtr": string or null, "reason": string}. Mark isAuthentic=false if amount mismatches, status is not Paid/Success, fonts look edited, or UTR is missing.`,
+                  },
+                  {
+                    inlineData: {
+                      mimeType: 'image/jpeg',
+                      data: cleanBase64,
+                    },
+                  },
+                ],
+              },
+            ],
+          }),
+        }
+      );
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        return JSON.parse(jsonMatch[0]);
+      }
+      return { isAuthentic: false, confidence: 20, reason: 'Could not verify screenshot.' };
+    } catch {
+      return { isAuthentic: false, confidence: 0, reason: 'Verification failed. Please check manually.' };
+    }
+  }
+
   // Backend-only developer error alert (rate-limited, never exposed to frontend)
   async sendDeveloperAlert(err: unknown): Promise<void> {
     const now = Date.now();
