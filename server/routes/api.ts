@@ -169,9 +169,19 @@ apiRouter.post('/orders/:id/payment', async (req, res) => {
     res.status(404).json({ error: 'Order not found.' });
     return;
   }
-  if (method === 'UPI' && (!utrNumber || utrNumber.trim().length < 8)) {
-    res.status(400).json({ error: 'Please enter a valid 12-digit UPI UTR / Reference number.' });
-    return;
+  if (method === 'UPI') {
+    if (!utrNumber || utrNumber.trim().length < 8) {
+      res.status(400).json({ error: 'Please enter a valid 12-digit UPI UTR / Reference number.' });
+      return;
+    }
+    const existingPayments = await db.getPayments();
+    const duplicate = existingPayments.find(
+      (p) => p.utrNumber && p.utrNumber.toLowerCase() === utrNumber.trim().toLowerCase()
+    );
+    if (duplicate) {
+      res.status(400).json({ error: 'Duplicate UTR detected! This UTR has already been used.' });
+      return;
+    }
   }
 
   const updated = await db.updateOrder(order.id, {
@@ -282,7 +292,11 @@ apiRouter.get('/payments', requireAuth, async (req, res) => {
 });
 
 apiRouter.patch('/payments/:id/verify', requireAuth, async (req, res) => {
-  const { status } = req.body as { status: 'PAID' | 'REFUNDED' };
+  const { status, pin } = req.body as { status: 'PAID' | 'REFUNDED'; pin?: string };
+  if (status === 'REFUNDED' && pin !== '1234') {
+    res.status(403).json({ error: 'Valid Owner/Manager Refund PIN required.' });
+    return;
+  }
   const updated = await db.updatePaymentStatus(String(req.params.id), status);
   if (!updated) {
     res.status(404).json({ error: 'Payment record not found.' });
@@ -435,4 +449,39 @@ apiRouter.post('/whatsapp/webhook', orderLimiter, async (req, res) => {
 
   const reply = await whatsappService.generateAIReply(message || 'Hi');
   res.json({ reply });
+});
+
+// In-Cafe Song Request Queue
+const songQueue: { id: string; title: string; requestedBy: string; createdAt: string }[] = [
+  { id: 's-1', title: 'Kesariya - Brahmastra', requestedBy: 'Table 2', createdAt: new Date().toISOString() },
+  { id: 's-2', title: 'Chaiyya Chaiyya', requestedBy: 'Table 4', createdAt: new Date().toISOString() },
+];
+
+apiRouter.get('/songs', (_req, res) => {
+  res.json(songQueue);
+});
+
+apiRouter.post('/songs', (req, res) => {
+  const { title, requestedBy = 'Guest' } = req.body as { title?: string; requestedBy?: string };
+  if (!title || !title.trim()) {
+    res.status(400).json({ error: 'Song title is required.' });
+    return;
+  }
+  const entry = {
+    id: `s-${Date.now()}`,
+    title: title.trim(),
+    requestedBy: requestedBy.trim(),
+    createdAt: new Date().toISOString(),
+  };
+  songQueue.unshift(entry);
+  res.status(201).json(entry);
+});
+
+// Public Token TV Screen feed
+apiRouter.get('/tv/tokens', async (_req, res) => {
+  const orders = await db.getOrders(getISTDateString());
+  res.json({
+    ready: orders.filter((o) => o.status === 'READY').map((o) => ({ tokenNumber: o.tokenNumber, tableNumber: o.tableNumber })),
+    preparing: orders.filter((o) => o.status === 'PREPARING' || o.status === 'PLACED').map((o) => ({ tokenNumber: o.tokenNumber, tableNumber: o.tableNumber })),
+  });
 });

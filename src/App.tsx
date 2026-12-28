@@ -7,6 +7,8 @@ const Home = lazy(() => import('./pages/Home'));
 const Menu = lazy(() => import('./pages/Menu'));
 const Payment = lazy(() => import('./pages/Payment'));
 const TrackOrder = lazy(() => import('./pages/TrackOrder'));
+const TokenTV = lazy(() => import('./pages/TokenTV'));
+const Songs = lazy(() => import('./pages/Songs'));
 const AdminLogin = lazy(() => import('./pages/admin/Login'));
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
 const Overview = lazy(() => import('./pages/admin/Overview'));
@@ -66,6 +68,8 @@ export default function App() {
                 <Route path="/menu" element={<Menu />} />
                 <Route path="/payment/:orderId" element={<Payment />} />
                 <Route path="/track/:orderId" element={<TrackOrder />} />
+                <Route path="/tv" element={<TokenTV />} />
+                <Route path="/songs" element={<Songs />} />
                 <Route path="/admin/login" element={<AdminLogin />} />
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<Overview />} />
