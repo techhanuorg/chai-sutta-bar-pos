@@ -10,6 +10,7 @@ import {
   signAuthToken,
 } from '../middleware/auth.js';
 import { whatsappService } from '../services/whatsapp.js';
+import { handleIncomingWhatsAppMessage } from '../services/whatsapp/messageRouter.js';
 import { getISTDateString, isCafeOpen, OrderStatus, PaymentMethod } from '../types.js';
 import { menuCache, PUBLIC_CDN_CACHE_HEADER, settingsCache } from '../utils/publicCache.js';
 

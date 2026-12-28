@@ -37,5 +37,8 @@ export const config = {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
+  whatsGatewayUrl: (process.env.WHATS_GATEWAY_URL || '').replace(/\/+$/, ''),
+  whatsGatewayApiKey: (process.env.WHATS_GATEWAY_API_KEY || '').trim(),
+  whatsGatewaySession: (process.env.WHATS_GATEWAY_SESSION || 'csb-main').trim(),
   nodeEnv: process.env.NODE_ENV || 'development',
 };

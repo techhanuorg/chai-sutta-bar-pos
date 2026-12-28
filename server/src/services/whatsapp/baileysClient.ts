@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../config.js';
 import { db } from '../../db/adapter.js';
+import { isGatewayEnabled, sendViaGateway } from './gatewayClient.js';
 import { handleIncomingWhatsAppMessage, normalizeIndianPhone } from './messageRouter.js';
 
 export type WhatsAppStatus = 'DISCONNECTED' | 'QR_READY' | 'RECONNECTING' | 'CONNECTED';
@@ -193,6 +194,10 @@ export async function initBaileysClient(): Promise<void> {
 }
 
 export async function sendWhatsAppMessage(to: string, text: string): Promise<void> {
+  if (isGatewayEnabled()) {
+    await sendViaGateway(to, text);
+    return;
+  }
   if (!sock || status !== 'CONNECTED') return;
   const jid = to.includes('@') ? to : `${to.replace(/\D/g, '')}@s.whatsapp.net`;
   await sock.sendMessage(jid, { text });
