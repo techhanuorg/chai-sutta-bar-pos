@@ -1,0 +1,300 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Search, ShoppingBag, Plus, Minus, X, Clock } from 'lucide-react';
+import { apiFetch } from '../api/client';
+import { MenuItem, Order, OrderType, PublicSettings } from '../types';
+import { useCart } from '../context/CartContext';
+
+const CATEGORIES = ['All', 'Kulhad Chai', 'Hot Coffee & Shakes', 'Bites & Fast Food', 'Combos'] as const;
+
+export default function Menu() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const tableParam = searchParams.get('table');
+  const detectedTable = tableParam ? `T${tableParam}` : 'TAKEAWAY';
+
+  const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [settings, setSettings] = useState<PublicSettings | null>(null);
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('+91');
+  const [orderType, setOrderType] = useState<OrderType>(tableParam ? 'DINE_IN' : 'TAKEAWAY');
+  const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CASH'>('UPI');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const { items, addItem, updateQty, clearCart, totalItems, subtotal } = useCart();
+
+  useEffect(() => {
+    apiFetch<MenuItem[]>('/api/menu').then(setMenu).catch(() => {});
+    apiFetch<PublicSettings>('/api/settings/public').then(setSettings).catch(() => {});
+  }, []);
+
+  // 300ms debounced search
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchInput.trim().toLowerCase()), 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  const filteredMenu = useMemo(() => {
+    return menu.filter((item) => {
+      const matchCat = activeCategory === 'All' || item.category === activeCategory;
+      const matchSearch =
+        !debouncedSearch ||
+        item.name.toLowerCase().includes(debouncedSearch) ||
+        item.description.toLowerCase().includes(debouncedSearch);
+      return matchCat && matchSearch;
+    });
+  }, [menu, activeCategory, debouncedSearch]);
+
+  const handlePlaceOrder = async () => {
+    setError('');
+    if (!customerName.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
+    if (!/^\+91\d{10}$/.test(customerPhone.trim())) {
+      setError('Phone number must be in +91XXXXXXXXXX format (10 digits after +91).');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const order = await apiFetch<Order>('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          tableNumber: orderType === 'DINE_IN' ? detectedTable : 'TAKEAWAY',
+          orderType,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          items,
+          paymentMethod,
+        }),
+      });
+      clearCart();
+      setDrawerOpen(false);
+      if (paymentMethod === 'UPI') {
+        navigate(`/payment/${order.id}`);
+      } else {
+        navigate(`/track/${order.id}`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to place order');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F5F7FA] pb-24">
+      <header className="sticky top-0 z-20 border-b border-[#E3E6ED] bg-white px-4 py-3.5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between">
+          <div>
+            <h1 className="text-lg font-bold text-[#141824]">
+              {settings?.restaurantName || 'Chai Sutta Bar'}
+            </h1>
+            <p className="text-xs text-slate-500">
+              {tableParam ? `Ordering for Table ${tableParam}` : 'Digital QR Menu'}
+            </p>
+          </div>
+          {settings && !settings.isOpen && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+              <Clock className="h-3.5 w-3.5" /> Closed • Orders Scheduled for Tomorrow
+            </span>
+          )}
+        </div>
+
+        <div className="mx-auto mt-3 max-w-5xl">
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search kulhad chai, maggi, shakes..."
+              className="w-full rounded-xl border border-[#E3E6ED] bg-[#F5F7FA] py-2 pl-9 pr-4 text-sm focus:border-[#C26D2D] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  activeCategory === cat
+                    ? 'bg-[#C26D2D] text-white'
+                    : 'border border-[#E3E6ED] bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredMenu.map((item) => {
+            const inCart = items.find((i) => i.menuId === item.id);
+            return (
+              <div
+                key={item.id}
+                className={`flex flex-col justify-between rounded-2xl border border-[#E3E6ED] bg-white p-3.5 shadow-sm ${
+                  !item.available ? 'opacity-60' : ''
+                }`}
+              >
+                <div className="flex gap-3">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    loading="lazy"
+                    className="h-20 w-20 rounded-xl object-cover bg-slate-100"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-block h-2.5 w-2.5 rounded-full ${
+                          item.isVeg ? 'bg-emerald-600' : 'bg-red-600'
+                        }`}
+                      />
+                      <h3 className="text-sm font-bold text-[#141824]">{item.name}</h3>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-xs text-slate-500">{item.description}</p>
+                    <p className="mt-1.5 text-sm font-extrabold text-[#141824]">₹{item.price}</p>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex justify-end">
+                  {!item.available ? (
+                    <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
+                      Out of Stock
+                    </span>
+                  ) : inCart ? (
+                    <div className="inline-flex items-center gap-3 rounded-lg border border-[#C26D2D] bg-[#FDF8F3] px-2.5 py-1">
+                      <button onClick={() => updateQty(item.id, -1)} className="text-[#C26D2D]">
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <span className="text-sm font-bold text-[#141824]">{inCart.qty}</span>
+                      <button onClick={() => updateQty(item.id, 1)} className="text-[#C26D2D]">
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => addItem(item)}
+                      className="rounded-lg bg-[#C26D2D] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#A5571E]"
+                    >
+                      + Add
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </main>
+
+      {totalItems > 0 && (
+        <div className="fixed bottom-4 left-0 right-0 z-30 mx-auto max-w-md px-4">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="flex w-full items-center justify-between rounded-2xl bg-[#141824] px-5 py-3.5 text-white shadow-lg"
+          >
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <ShoppingBag className="h-4 w-4 text-[#C26D2D]" />
+              {totalItems} {totalItems === 1 ? 'Item' : 'Items'} • ₹{subtotal}
+            </span>
+            <span className="text-sm font-bold text-[#F9EDE0]">View Cart →</span>
+          </button>
+        </div>
+      )}
+
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
+          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-[#E3E6ED] pb-3">
+              <h2 className="text-base font-bold">Your Order</h2>
+              <button onClick={() => setDrawerOpen(false)}>
+                <X className="h-5 w-5 text-slate-500" />
+              </button>
+            </div>
+
+            <div className="mt-3 max-h-48 space-y-2 overflow-y-auto">
+              {items.map((i) => (
+                <div key={i.menuId} className="flex items-center justify-between text-sm">
+                  <span>
+                    {i.name} × {i.qty}
+                  </span>
+                  <span className="font-semibold">₹{i.price * i.qty}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 space-y-3 border-t border-[#E3E6ED] pt-3">
+              <div className="grid grid-cols-3 gap-2">
+                {(['DINE_IN', 'TAKEAWAY', 'PRE_ORDER'] as OrderType[]).map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setOrderType(t)}
+                    className={`rounded-lg py-1.5 text-xs font-semibold ${
+                      orderType === t
+                        ? 'bg-[#6E56CF] text-white'
+                        : 'border border-[#E3E6ED] text-slate-600'
+                    }`}
+                  >
+                    {t.replace('_', ' ')}
+                  </button>
+                ))}
+              </div>
+
+              <input
+                type="text"
+                placeholder="Your Name"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                className="w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-sm"
+              />
+              <input
+                type="tel"
+                placeholder="+91XXXXXXXXXX"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                className="w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-sm"
+              />
+
+              <div className="flex gap-2">
+                {(['UPI', 'CASH'] as const).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setPaymentMethod(m)}
+                    className={`flex-1 rounded-xl py-2 text-xs font-semibold ${
+                      paymentMethod === m
+                        ? 'bg-[#C26D2D] text-white'
+                        : 'border border-[#E3E6ED] text-slate-600'
+                    }`}
+                  >
+                    Pay via {m}
+                  </button>
+                ))}
+              </div>
+
+              {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+
+              <button
+                disabled={submitting}
+                onClick={handlePlaceOrder}
+                className="w-full rounded-xl bg-[#141824] py-3 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                {submitting ? 'Placing Order...' : `Place Order • ₹${subtotal}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

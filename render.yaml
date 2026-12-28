@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: chai-sutta-bar-demo
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: RESTAURANT_NAME
+        value: Chai Sutta Bar
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: UPI_ID
+        value: csb.demo@okaxis
+      - key: UPI_NAME
+        value: Chai Sutta Bar Demo
+      - key: OPEN_TIME
+        value: "09:00"
+      - key: CLOSE_TIME
+        value: "23:00"
+      - key: JWT_SECRET
+        generateValue: true
