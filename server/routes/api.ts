@@ -231,6 +231,9 @@ apiRouter.patch('/orders/:id/status', requireAuth, async (req, res) => {
     res.status(404).json({ error: 'Order not found.' });
     return;
   }
+  if (status === 'COMPLETED') {
+    void whatsappService.sendFeedbackAndReviewLink(updated);
+  }
   res.json(updated);
 });
 

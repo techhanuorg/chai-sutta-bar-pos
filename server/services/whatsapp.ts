@@ -132,6 +132,14 @@ class WhatsAppService {
     void summaryText;
   }
 
+  async sendFeedbackAndReviewLink(order: Order): Promise<void> {
+    if (config.demoMode || !order.customerPhone) {
+      return;
+    }
+    const msg = `Thank you for visiting ${config.restaurantName}, ${order.customerName}! Hope you loved your order (#${order.tokenNumber}). Share your quick feedback or rate us 5 stars here: ${config.googleReviewUrl}`;
+    void msg;
+  }
+
   async generateAIReply(customerMessage: string): Promise<string> {
     if (!config.geminiApiKey) {
       return 'Welcome to Chai Sutta Bar! Reply with your order or visit our digital menu to order.';

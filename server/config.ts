@@ -19,5 +19,6 @@ export const config = {
   ownerWhatsappNumber: process.env.OWNER_WHATSAPP_NUMBER || '',
   devAlertWhatsappNumber: process.env.DEV_ALERT_WHATSAPP_NUMBER || '',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
+  googleReviewUrl: process.env.GOOGLE_REVIEW_URL || 'https://g.page/r/chai-sutta-bar/review',
   nodeEnv: process.env.NODE_ENV || 'development',
 };
