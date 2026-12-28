@@ -156,6 +156,12 @@ export class SheetsAdapter implements DbAdapter {
   async getStaff(): Promise<StaffMember[]> {
     return this.fallback.getStaff();
   }
+  async addStaff(member: Omit<StaffMember, 'id'>): Promise<StaffMember> {
+    return this.fallback.addStaff(member);
+  }
+  async removeStaff(id: string): Promise<boolean> {
+    return this.fallback.removeStaff(id);
+  }
   async getOffers(): Promise<OfferItem[]> {
     return this.fallback.getOffers();
   }

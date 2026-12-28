@@ -348,6 +348,35 @@ apiRouter.get('/staff', requireAuth, async (_req, res) => {
   res.json(await db.getStaff());
 });
 
+apiRouter.post('/staff', requireAuth, requireRole('OWNER', 'ADMIN'), async (req, res) => {
+  const { name, phone, role = 'STAFF' } = req.body as {
+    name?: string;
+    phone?: string;
+    role?: 'OWNER' | 'ADMIN' | 'MANAGER' | 'STAFF';
+  };
+  if (!name || !phone || !/^\+91\d{10}$/.test(phone)) {
+    res.status(400).json({ error: 'Name and valid +91XXXXXXXXXX phone number are required.' });
+    return;
+  }
+  const created = await db.addStaff({ name: name.trim(), phone, role, active: true });
+  await db.addAuditLog({
+    actor: req.user!.name,
+    role: req.user!.role,
+    action: 'STAFF_ADDED',
+    details: `Added ${created.name} (${created.phone}) as ${created.role}.`,
+  });
+  res.status(201).json(created);
+});
+
+apiRouter.delete('/staff/:id', requireAuth, requireRole('OWNER', 'ADMIN'), async (req, res) => {
+  const ok = await db.removeStaff(String(req.params.id));
+  if (!ok) {
+    res.status(404).json({ error: 'Staff member not found.' });
+    return;
+  }
+  res.json({ ok: true });
+});
+
 apiRouter.get('/offers', requireAuth, async (_req, res) => {
   res.json(await db.getOffers());
 });

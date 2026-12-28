@@ -41,6 +41,8 @@ export interface DbAdapter {
   createExpense(expense: Omit<ExpenseRecord, 'id'>): Promise<ExpenseRecord>;
 
   getStaff(): Promise<StaffMember[]>;
+  addStaff(member: Omit<StaffMember, 'id'>): Promise<StaffMember>;
+  removeStaff(id: string): Promise<boolean>;
   getOffers(): Promise<OfferItem[]>;
   getAuditLogs(): Promise<AuditLog[]>;
   addAuditLog(log: Omit<AuditLog, 'id' | 'createdAt'>): Promise<AuditLog>;
@@ -566,6 +568,19 @@ export class DemoAdapter implements DbAdapter {
 
   async getStaff() {
     return this.staff;
+  }
+
+  async addStaff(member: Omit<StaffMember, 'id'>): Promise<StaffMember> {
+    const created: StaffMember = { ...member, id: `st-${Date.now()}` };
+    this.staff.push(created);
+    return created;
+  }
+
+  async removeStaff(id: string): Promise<boolean> {
+    const idx = this.staff.findIndex((s) => s.id === id);
+    if (idx === -1) return false;
+    this.staff.splice(idx, 1);
+    return true;
   }
 
   async getOffers() {
