@@ -14,6 +14,10 @@ import { getISTDateString, isCafeOpen, OrderStatus, PaymentMethod } from '../typ
 
 export const apiRouter = Router();
 
+apiRouter.get('/health', (_req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime(), timestamp: new Date().toISOString() });
+});
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
