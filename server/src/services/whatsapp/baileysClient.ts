@@ -139,10 +139,9 @@ export async function initBaileysClient(): Promise<void> {
   }
 }
 
-export async function sendWhatsAppMessage(phone: string, text: string): Promise<void> {
+export async function sendWhatsAppMessage(to: string, text: string): Promise<void> {
   if (!sock || status !== 'CONNECTED') return;
-  const digits = phone.replace(/\D/g, '');
-  const jid = `${digits}@s.whatsapp.net`;
+  const jid = to.includes('@') ? to : `${to.replace(/\D/g, '')}@s.whatsapp.net`;
   await sock.sendMessage(jid, { text });
 }
 

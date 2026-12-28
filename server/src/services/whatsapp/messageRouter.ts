@@ -36,6 +36,7 @@ export async function handleIncomingWhatsAppMessage(
   audio?: { buffer: Buffer; mimeType?: string }
 ): Promise<void> {
   const phone = normalizeIndianPhone(fromJid.split('@')[0] || '');
+  const replyTo = fromJid;
   let cleanText = text.trim();
 
   // Flow 3: Voice Note Transcription
@@ -46,7 +47,7 @@ export async function handleIncomingWhatsAppMessage(
     );
     if (!transcribed) {
       enqueueWhatsAppMessage(
-        phone,
+        replyTo,
         `Voice note clear samajh nahi aaya. Please text mein order likh dein ya menu link use karein:\n${BASE_URL}/menu`
       );
       return;
@@ -61,7 +62,7 @@ export async function handleIncomingWhatsAppMessage(
   const greetings = ['hi', 'hello', 'hii', 'hiii', 'hey', 'menu', 'order', 'namaste', 'start'];
   if (greetings.includes(normalized)) {
     enqueueWhatsAppMessage(
-      phone,
+      replyTo,
       `Welcome to *Chai Sutta Bar*! ☕\nOrder easily from our menu here: ${BASE_URL}/menu\nYa yahin likh kar ya voice note bhej kar apna order bata dein (e.g., *2 cold coffee on table 1*).`
     );
     return;
@@ -97,7 +98,7 @@ If the user is ordering items that exist in the menu, set isOrder=true and match
     if (!aiRaw) {
       await sendDevErrorAlert('WhatsApp Gemini Order Parse', new Error('Gemini returned null'));
       enqueueWhatsAppMessage(
-        phone,
+        replyTo,
         `Abhi order process karne mein thodi dikkat aa rahi hai. Please direct menu link se order karein:\n${BASE_URL}/menu`
       );
       return;
@@ -106,7 +107,7 @@ If the user is ordering items that exist in the menu, set isOrder=true and match
     const jsonMatch = aiRaw.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
       enqueueWhatsAppMessage(
-        phone,
+        replyTo,
         `Ye item menu mein exact match nahi hua—kya aap ek baar menu link check kar lenge?\n${BASE_URL}/menu`
       );
       return;
@@ -116,7 +117,7 @@ If the user is ordering items that exist in the menu, set isOrder=true and match
 
     if (!parsed.isOrder || !parsed.items || parsed.items.length === 0) {
       enqueueWhatsAppMessage(
-        phone,
+        replyTo,
         parsed.replyText ||
           `Ye item menu mein exact match nahi hua—kya aap ek baar menu link check kar lenge?\n${BASE_URL}/menu`
       );
@@ -146,7 +147,7 @@ If the user is ordering items that exist in the menu, set isOrder=true and match
 
     if (orderItems.length === 0) {
       enqueueWhatsAppMessage(
-        phone,
+        replyTo,
         `Ye item menu mein exact match nahi hua—kya aap ek baar menu link check kar lenge?\n${BASE_URL}/menu`
       );
       return;
@@ -174,11 +175,11 @@ If the user is ordering items that exist in the menu, set isOrder=true and match
       .join('\n');
 
     const confirmation = `✅ *Order Confirmed!*\nToken: *#${created.tokenNumber}*\nTable: *${tableNum}*\n\n${lines}\n\n*Total: ₹${created.total}*\nPay via UPI here:\n${BASE_URL}/payment/${created.id}`;
-    enqueueWhatsAppMessage(phone, confirmation);
+    enqueueWhatsAppMessage(replyTo, confirmation);
   } catch (err) {
     await sendDevErrorAlert('WhatsApp Order Flow', err);
     enqueueWhatsAppMessage(
-      phone,
+      replyTo,
       `Order process karne mein technical issue aaya. Please menu link se order karein:\n${BASE_URL}/menu`
     );
   }
