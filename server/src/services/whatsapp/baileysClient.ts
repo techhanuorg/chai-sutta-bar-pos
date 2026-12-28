@@ -9,6 +9,7 @@ import QRCode from 'qrcode';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../config.js';
+import { db } from '../../db/adapter.js';
 import { handleIncomingWhatsAppMessage, normalizeIndianPhone } from './messageRouter.js';
 
 export type WhatsAppStatus = 'DISCONNECTED' | 'QR_READY' | 'RECONNECTING' | 'CONNECTED';
@@ -21,6 +22,41 @@ let reconnectAttempts = 0;
 const processedMessageIds = new Set<string>();
 
 const AUTH_DIR = path.join(process.cwd(), '.wa_auth');
+
+async function restoreSessionFromDb(): Promise<void> {
+  try {
+    const credsFile = path.join(AUTH_DIR, 'creds.json');
+    if (fs.existsSync(credsFile)) return;
+    const saved = await db.getWhatsAppSession();
+    if (saved) {
+      fs.mkdirSync(AUTH_DIR, { recursive: true });
+      fs.writeFileSync(credsFile, saved, 'utf8');
+      console.log('[WhatsApp] Restored session from WhatsAppSession store.');
+    }
+  } catch (err) {
+    console.warn('[WhatsApp] Could not restore session:', (err as Error).message);
+  }
+}
+
+async function persistSessionToDb(): Promise<void> {
+  try {
+    const credsFile = path.join(AUTH_DIR, 'creds.json');
+    if (!fs.existsSync(credsFile)) return;
+    const raw = fs.readFileSync(credsFile, 'utf8');
+    await db.saveWhatsAppSession(raw);
+  } catch (err) {
+    console.warn('[WhatsApp] Could not persist session:', (err as Error).message);
+  }
+}
+
+async function clearSessionEverywhere(): Promise<void> {
+  fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+  try {
+    await db.saveWhatsAppSession('');
+  } catch {
+    // ignore
+  }
+}
 
 export function getWhatsAppState() {
   return {
@@ -35,6 +71,7 @@ export async function initBaileysClient(): Promise<void> {
     if (!fs.existsSync(AUTH_DIR)) {
       fs.mkdirSync(AUTH_DIR, { recursive: true });
     }
+    await restoreSessionFromDb();
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion();
 
@@ -46,7 +83,10 @@ export async function initBaileysClient(): Promise<void> {
       syncFullHistory: false,
     });
 
-    sock.ev.on('creds.update', saveCreds);
+    sock.ev.on('creds.update', async () => {
+      await saveCreds();
+      await persistSessionToDb();
+    });
 
     sock.ev.on('connection.update', async (update) => {
       const { connection, lastDisconnect, qr } = update;
@@ -85,8 +125,8 @@ export async function initBaileysClient(): Promise<void> {
           latestQrDataUrl = null;
           connectedPhone = null;
           reconnectAttempts = 0;
-          fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-          console.log('[WhatsApp] Session loggedOut/badSession. Wiped auth & generating fresh QR...');
+          await clearSessionEverywhere();
+          console.log('[WhatsApp] Session loggedOut/badSession. Wiped local + DB auth & generating fresh QR...');
           setTimeout(() => void initBaileysClient(), 1500);
         } else if (isRestartOrClosed) {
           status = 'RECONNECTING';
@@ -168,5 +208,5 @@ export async function logoutWhatsApp(): Promise<void> {
   status = 'DISCONNECTED';
   latestQrDataUrl = null;
   connectedPhone = null;
-  fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+  await clearSessionEverywhere();
 }
