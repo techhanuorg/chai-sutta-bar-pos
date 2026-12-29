@@ -165,7 +165,24 @@ export default function Management() {
                     {m.category} • ₹{m.price}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    defaultValue={m.price}
+                    onBlur={async (e) => {
+                      const val = Number(e.target.value);
+                      if (val > 0 && val !== m.price) {
+                        await apiFetch(`/api/menu/${m.id}`, {
+                          method: 'PATCH',
+                          body: JSON.stringify({ price: val }),
+                        });
+                        load();
+                      }
+                    }}
+                    className="w-16 rounded-lg border border-[#E3E6ED] px-2 py-1 text-right font-bold tabular-nums"
+                    title="Edit exact ₹ price"
+                  />
                   <button
                     onClick={async () => {
                       const nextPrice = Math.max(5, m.price - 10);
@@ -422,14 +439,33 @@ export default function Management() {
               <label className="block text-xs font-semibold text-slate-600">
                 WhatsApp Payment QR Image URL (sent to customer on WhatsApp)
               </label>
-              <div className="mt-1 flex gap-2">
+              <div className="mt-1 flex flex-wrap items-center gap-2">
                 <input
                   type="text"
-                  placeholder="https://... or paste QR image URL"
+                  placeholder="https://... or upload QR image file"
                   value={settings.customPaymentQrUrl || ''}
                   onChange={(e) => setSettings({ ...settings, customPaymentQrUrl: e.target.value })}
                   className="flex-1 rounded-xl border border-[#E3E6ED] px-3 py-2 text-xs"
                 />
+                <label className="cursor-pointer rounded-xl border border-[#E3E6ED] bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                  Choose QR File
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') {
+                          setSettings({ ...settings, customPaymentQrUrl: reader.result });
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
                 {settings.customPaymentQrUrl && (
                   <button
                     type="button"
@@ -440,6 +476,13 @@ export default function Management() {
                   </button>
                 )}
               </div>
+              {settings.customPaymentQrUrl && (
+                <img
+                  src={settings.customPaymentQrUrl}
+                  alt="Payment QR Preview"
+                  className="mt-2 h-24 w-24 rounded-lg border border-[#E3E6ED] object-contain"
+                />
+              )}
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600">
