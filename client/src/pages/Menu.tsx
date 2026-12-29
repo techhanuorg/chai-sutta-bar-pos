@@ -45,6 +45,7 @@ export default function Menu() {
   const [kulhadTheme, setKulhadTheme] = useState(true);
   const [customNote, setCustomNote] = useState('Normal');
   const [tipAmount, setTipAmount] = useState(0);
+  const [addedFeedback, setAddedFeedback] = useState('');
 
   useEffect(() => {
     apiFetch<MenuItem[]>('/api/menu').then(setMenu).catch(() => {});
