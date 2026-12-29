@@ -40,6 +40,10 @@ type Tab = 'menu' | 'expenses' | 'staff' | 'offers' | 'inventory' | 'reconciliat
 
 export default function Management() {
   const [tab, setTab] = useState<Tab>('menu');
+  const [newItemName, setNewItemName] = useState('');
+  const [newItemCategory, setNewItemCategory] = useState('CHAI');
+  const [newItemPrice, setNewItemPrice] = useState('');
+  const [newItemVeg, setNewItemVeg] = useState(true);
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -155,7 +159,64 @@ export default function Management() {
 
       {tab === 'menu' && (
         <div className="rounded-2xl border border-[#E3E6ED] bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-bold">Menu Availability (Out-of-Stock Toggle)</h2>
+          <h2 className="text-sm font-bold">Menu Manager (Add Dish, Edit Price & Stock)</h2>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!newItemName.trim() || !Number(newItemPrice)) return;
+              await apiFetch('/api/menu', {
+                method: 'POST',
+                body: JSON.stringify({
+                  name: newItemName.trim(),
+                  category: newItemCategory,
+                  price: Number(newItemPrice),
+                  isVeg: newItemVeg,
+                  available: true,
+                }),
+              });
+              setNewItemName('');
+              setNewItemPrice('');
+              load();
+            }}
+            className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#E3E6ED] bg-slate-50 p-3 text-xs"
+          >
+            <select
+              value={newItemCategory}
+              onChange={(e) => setNewItemCategory(e.target.value)}
+              className="rounded-lg border border-[#E3E6ED] bg-white px-2.5 py-1.5 font-semibold"
+            >
+              {['CHAI', 'HOT COFFEE', 'COLD COFFEE', 'BITES', 'BURGER', 'MAGGI', 'SANDWICH', 'PIZZA', 'PASTA'].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="New Dish Name"
+              value={newItemName}
+              onChange={(e) => setNewItemName(e.target.value)}
+              className="min-w-[160px] flex-1 rounded-lg border border-[#E3E6ED] bg-white px-2.5 py-1.5"
+              required
+            />
+            <input
+              type="number"
+              min={1}
+              placeholder="₹ Price"
+              value={newItemPrice}
+              onChange={(e) => setNewItemPrice(e.target.value)}
+              className="w-24 rounded-lg border border-[#E3E6ED] bg-white px-2.5 py-1.5"
+              required
+            />
+            <label className="flex items-center gap-1 font-semibold">
+              <input type="checkbox" checked={newItemVeg} onChange={(e) => setNewItemVeg(e.target.checked)} />
+              Veg
+            </label>
+            <button
+              type="submit"
+              className="rounded-lg bg-[#8B4513] px-3 py-1.5 font-bold text-white hover:bg-[#72380f]"
+            >
+              + Add Dish
+            </button>
+          </form>
           <div className="mt-3 divide-y divide-[#E3E6ED]">
             {menu.map((m) => (
               <div key={m.id} className="flex items-center justify-between py-2.5 text-xs">
