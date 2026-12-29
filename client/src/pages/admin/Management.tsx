@@ -498,6 +498,20 @@ export default function Management() {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600">
+                Google Review Link (sent 1 min after bill)
+              </label>
+              <input
+                type="url"
+                placeholder="https://g.page/r/chai-sutta-bar/review"
+                value={(settings as unknown as { googleReviewUrl?: string }).googleReviewUrl || ''}
+                onChange={(e) =>
+                  setSettings({ ...settings, googleReviewUrl: e.target.value } as typeof settings)
+                }
+                className="mt-1 w-full rounded-xl border border-[#E3E6ED] px-3 py-2 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600">
                 Order Alert Group Link
               </label>
               <input
