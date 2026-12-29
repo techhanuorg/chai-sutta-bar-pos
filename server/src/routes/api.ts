@@ -57,6 +57,12 @@ apiRouter.get('/menu', async (_req, res) => {
   res.json(menu);
 });
 
+apiRouter.get('/offers/public', async (_req, res) => {
+  const offers = await db.getOffers();
+  res.setHeader('Cache-Control', PUBLIC_CDN_CACHE_HEADER);
+  res.json(offers.filter((o) => o.active));
+});
+
 // Auth
 apiRouter.post('/auth/login', authLimiter, async (req, res) => {
   const { phone, pin } = req.body as { phone?: string; pin?: string };

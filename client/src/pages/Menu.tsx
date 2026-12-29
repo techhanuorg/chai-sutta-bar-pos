@@ -25,6 +25,7 @@ export default function Menu() {
   const detectedTable = tableParam ? `T${tableParam}` : 'TAKEAWAY';
 
   const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [offers, setOffers] = useState<Array<{ id: string; code: string; title: string; discountPercent: number }>>([]);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [searchInput, setSearchInput] = useState('');
@@ -51,6 +52,9 @@ export default function Menu() {
   useEffect(() => {
     apiFetch<MenuItem[]>('/api/menu').then(setMenu).catch(() => {});
     apiFetch<PublicSettings>('/api/settings/public').then(setSettings).catch(() => {});
+    apiFetch<Array<{ id: string; code: string; title: string; discountPercent: number }>>('/api/offers/public')
+      .then(setOffers)
+      .catch(() => {});
   }, []);
 
   // 300ms debounced search
