@@ -103,6 +103,27 @@ apiRouter.post('/auth/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
+apiRouter.post('/auth/change-pin', requireAuth, async (req, res) => {
+  const { newPin } = req.body as { newPin?: string };
+  if (!newPin || newPin.trim().length < 4) {
+    res.status(400).json({ error: 'PIN/Password must be at least 4 characters' });
+    return;
+  }
+  const user = (req as unknown as { user?: { phone?: string } }).user;
+  if (!user?.phone) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  const staff = await db.getStaff();
+  const member = staff.find((s) => s.phone === user.phone);
+  if (!member) {
+    res.status(404).json({ error: 'Staff account not found' });
+    return;
+  }
+  (member as unknown as { passcode?: string }).passcode = newPin.trim();
+  res.json({ ok: true });
+});
+
 apiRouter.get('/auth/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
 });

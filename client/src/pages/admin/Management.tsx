@@ -44,6 +44,8 @@ export default function Management() {
   const [newItemCategory, setNewItemCategory] = useState('CHAI');
   const [newItemPrice, setNewItemPrice] = useState('');
   const [newItemVeg, setNewItemVeg] = useState(true);
+  const [newOwnerPin, setNewOwnerPin] = useState('');
+  const [pinSavedMsg, setPinSavedMsg] = useState('');
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
