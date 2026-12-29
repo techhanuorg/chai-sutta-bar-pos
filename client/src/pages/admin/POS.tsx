@@ -39,6 +39,33 @@ export default function POS() {
     setTimeout(() => setToast(''), 3000);
   };
 
+  const selectTable = async (t: TableInfo) => {
+    const label = t.label || t.id;
+    setSelectedTable(label);
+    setOrderMode('DINE_IN');
+    setViewMode('BILLING');
+    if (t.activeOrderId) {
+      try {
+        const existing = await apiFetch<Order>(`/api/orders/${t.activeOrderId}`);
+        setCart(existing.items || []);
+        setCustomerName(existing.customerName || 'Walk-in Guest');
+        setCustomerPhone(existing.customerPhone || '+919999999999');
+        return;
+      } catch {
+        // fallback to heldItems if present
+      }
+    }
+    if (t.heldItems && t.heldItems.length > 0) {
+      setCart(t.heldItems);
+      setCustomerName(t.heldCustomerName || 'Walk-in Guest');
+      setCustomerPhone(t.heldCustomerPhone || '+919999999999');
+    } else {
+      setCart([]);
+      setCustomerName('Walk-in Guest');
+      setCustomerPhone('+919999999999');
+    }
+  };
+
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const m of menu) {
@@ -201,11 +228,7 @@ export default function POS() {
             return (
               <button
                 key={t.id}
-                onClick={() => {
-                  setSelectedTable(label);
-                  setOrderMode('DINE_IN');
-                  setViewMode('BILLING');
-                }}
+                onClick={() => void selectTable(t)}
                 className={`flex h-24 flex-col items-center justify-center rounded-xl border p-2 text-center transition hover:shadow-md ${
                   isActive
                     ? 'border-amber-400 bg-amber-100/80 text-amber-950'
