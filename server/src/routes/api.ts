@@ -263,8 +263,22 @@ apiRouter.patch('/orders/:id/status', requireAuth, async (req, res) => {
     res.status(404).json({ error: 'Order not found.' });
     return;
   }
-  if (status === 'COMPLETED') {
-    void whatsappService.sendFeedbackAndReviewLink(updated);
+  if (updated.customerPhone) {
+    if (status === 'PREPARING') {
+      void whatsappService.sendPaymentLinkToCustomer(
+        updated,
+        `https://chai-sutta-bar-demo.onrender.com/track/${updated.id}`
+      );
+    } else if (status === 'READY') {
+      void whatsappService.sendPaymentLinkToCustomer(
+        updated,
+        `https://chai-sutta-bar-demo.onrender.com/payment/${updated.id}`
+      );
+    } else if (status === 'COMPLETED') {
+      setTimeout(() => {
+        void whatsappService.sendFeedbackAndReviewLink(updated);
+      }, 10 * 60 * 1000);
+    }
   }
   res.json(updated);
 });
