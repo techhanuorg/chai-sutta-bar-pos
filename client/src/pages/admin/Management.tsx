@@ -165,14 +165,44 @@ export default function Management() {
                     {m.category} • ₹{m.price}
                   </p>
                 </div>
-                <button
-                  onClick={() => toggleAvailability(m)}
-                  className={`rounded-full px-3 py-1 font-bold ${
-                    m.available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
-                  }`}
-                >
-                  {m.available ? 'In Stock' : 'Out of Stock'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={async () => {
+                      const nextPrice = Math.max(5, m.price - 10);
+                      await apiFetch(`/api/menu/${m.id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ price: nextPrice }),
+                      });
+                      load();
+                    }}
+                    className="rounded-lg border border-[#E3E6ED] px-2 py-1 font-bold hover:bg-slate-50"
+                    title="Decrease price by ₹10"
+                  >
+                    - ₹10
+                  </button>
+                  <button
+                    onClick={async () => {
+                      const nextPrice = m.price + 10;
+                      await apiFetch(`/api/menu/${m.id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ price: nextPrice }),
+                      });
+                      load();
+                    }}
+                    className="rounded-lg border border-[#E3E6ED] px-2 py-1 font-bold hover:bg-slate-50"
+                    title="Increase price by ₹10"
+                  >
+                    + ₹10
+                  </button>
+                  <button
+                    onClick={() => toggleAvailability(m)}
+                    className={`rounded-full px-3 py-1 font-bold ${
+                      m.available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {m.available ? 'In Stock' : 'Out of Stock'}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
