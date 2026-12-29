@@ -103,11 +103,7 @@ export default function Menu() {
       });
       clearCart();
       setDrawerOpen(false);
-      if (paymentMethod === 'UPI') {
-        navigate(`/payment/${order.id}`);
-      } else {
-        navigate(`/track/${order.id}`);
-      }
+      navigate(`/track/${order.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to place order');
     } finally {
