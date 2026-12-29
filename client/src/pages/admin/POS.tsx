@@ -11,6 +11,7 @@ export default function POS() {
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
   const [selectedTable, setSelectedTable] = useState<string>('T1');
+  const [viewMode, setViewMode] = useState<'TABLE_VIEW' | 'BILLING'>('TABLE_VIEW');
   const [orderMode, setOrderMode] = useState<'DINE_IN' | 'TAKEAWAY' | 'DELIVERY'>('DINE_IN');
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [search, setSearch] = useState('');
@@ -139,6 +140,92 @@ export default function POS() {
     }
   };
 
+  if (viewMode === 'TABLE_VIEW') {
+    return (
+      <div className="space-y-4">
+        {/* Petpooja Table View Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E3E6ED] bg-white px-4 py-3 shadow-sm">
+          <h1 className="text-base font-extrabold text-slate-900">Table View</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => {
+                setOrderMode('DINE_IN');
+                setViewMode('BILLING');
+              }}
+              className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700"
+            >
+              + New Order
+            </button>
+            <button
+              onClick={() => {
+                setOrderMode('DELIVERY');
+                setViewMode('BILLING');
+              }}
+              className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700"
+            >
+              Delivery
+            </button>
+            <button
+              onClick={() => {
+                setOrderMode('TAKEAWAY');
+                setViewMode('BILLING');
+              }}
+              className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700"
+            >
+              Pick Up
+            </button>
+          </div>
+        </div>
+
+        {/* Status Legend */}
+        <div className="flex flex-wrap items-center gap-4 px-1 text-xs font-semibold text-slate-600">
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-full bg-slate-200 border border-slate-300" /> Blank Table
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-full bg-sky-400" /> Running Table
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-full bg-teal-400" /> Printed Table
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-full bg-amber-400" /> Running KOT Table
+          </span>
+        </div>
+
+        {/* Numbered Table Grid */}
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-8">
+          {tables.map((t) => {
+            const label = t.label || t.id;
+            const isActive = Boolean(t.activeOrderId);
+            return (
+              <button
+                key={t.id}
+                onClick={() => {
+                  setSelectedTable(label);
+                  setOrderMode('DINE_IN');
+                  setViewMode('BILLING');
+                }}
+                className={`flex h-24 flex-col items-center justify-center rounded-xl border p-2 text-center transition hover:shadow-md ${
+                  isActive
+                    ? 'border-amber-400 bg-amber-100/80 text-amber-950'
+                    : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                }`}
+              >
+                <span className="text-sm font-extrabold">{label}</span>
+                {isActive && (
+                  <span className="mt-1 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                    Running KOT
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-[calc(100vh-5rem)] flex-col gap-3 overflow-hidden">
       {toast && (
@@ -150,6 +237,12 @@ export default function POS() {
       {/* Petpooja-style Top Mode & Table Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E3E6ED] bg-white px-3 py-2 shadow-sm">
         <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setViewMode('TABLE_VIEW')}
+            className="rounded-lg border border-[#E3E6ED] bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+          >
+            ← Table View
+          </button>
           {[
             { id: 'DINE_IN', label: 'Dine In', icon: Utensils },
             { id: 'TAKEAWAY', label: 'Pick Up', icon: ShoppingBag },
