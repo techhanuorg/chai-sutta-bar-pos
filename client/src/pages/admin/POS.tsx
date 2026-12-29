@@ -113,7 +113,7 @@ export default function POS() {
           tax: gstAmount,
           total: grandTotal,
           paymentMethod,
-          paymentStatus: paymentMethod === 'CASH' ? 'PAID' : 'PENDING',
+          paymentStatus: printKot && !openReceipt ? 'PENDING' : paymentMethod === 'CASH' ? 'PAID' : 'PENDING',
         }),
       });
       setCart([]);
@@ -437,7 +437,7 @@ export default function POS() {
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-600 py-2.5 text-xs font-bold text-white hover:bg-amber-700"
               >
                 <Printer className="h-3.5 w-3.5" />
-                Save & KOT
+                Hold & KOT
               </button>
               <button
                 onClick={() => placeOrder('CASH', true, false)}
