@@ -286,7 +286,7 @@ export default function Menu() {
 
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center">
-          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 sm:rounded-2xl">
+          <div className="w-full max-w-md rounded-t-2xl bg-white p-5 text-slate-900 sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-[#E3E6ED] pb-3">
               <h2 className="text-base font-bold text-slate-900">Your Order</h2>
               <button onClick={() => setDrawerOpen(false)}>
