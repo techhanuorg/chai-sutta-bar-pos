@@ -34,7 +34,8 @@ export default function Menu() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('+91');
   const [orderType, setOrderType] = useState<OrderType>(tableParam ? 'DINE_IN' : 'TAKEAWAY');
-  const [selectedTable, setSelectedTable] = useState<string>(tableParam ? `T${tableParam}` : 'T1');
+  const [selectedTable, setSelectedTable] = useState<string>(tableParam ? `T${tableParam}` : 'TAKEAWAY');
+  const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CASH'>('UPI');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -408,6 +409,57 @@ export default function Menu() {
               >
                 {submitting ? 'Placing Order...' : `Place Order • ₹${subtotal}`}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Tactile 3D Table Picker Bottom Sheet */}
+      {tablePickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center">
+          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 text-slate-900 shadow-2xl sm:rounded-3xl">
+            <div className="flex items-center justify-between pb-3">
+              <h3 className="text-base font-extrabold">🪑 Select Your Table</h3>
+              <button onClick={() => setTablePickerOpen(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTable('TAKEAWAY');
+                setOrderType('TAKEAWAY');
+                setTablePickerOpen(false);
+              }}
+              className={`mb-3 w-full rounded-xl border py-2.5 text-xs font-extrabold transition active:scale-95 ${
+                selectedTable === 'TAKEAWAY'
+                  ? 'border-[#8B4513] bg-[#8B4513] text-white shadow'
+                  : 'border-slate-200 bg-slate-50 text-slate-800'
+              }`}
+            >
+              Takeaway / Counter Pickup
+            </button>
+            <div className="grid grid-cols-4 gap-2">
+              {Array.from(
+                { length: (settings as { tableCount?: number } | null)?.tableCount || 12 },
+                (_, i) => `T${i + 1}`
+              ).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setSelectedTable(t);
+                    setOrderType('DINE_IN');
+                    setTablePickerOpen(false);
+                  }}
+                  className={`rounded-xl border py-3 text-xs font-extrabold shadow-sm transition active:scale-95 ${
+                    selectedTable === t
+                      ? 'border-[#8B4513] bg-[#8B4513] text-white'
+                      : 'border-slate-200 bg-white text-slate-800 hover:bg-amber-50'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
             </div>
           </div>
         </div>
