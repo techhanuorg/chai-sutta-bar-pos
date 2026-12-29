@@ -303,20 +303,24 @@ export class DemoAdapter implements DbAdapter {
     ];
 
     this.tables = [
-      { id: 'T1', label: 'Table 1', state: 'ACTIVE', activeOrderId: 'ORD-101' },
+      { id: 'T1', label: 'Table 1', state: config.demoMode ? 'ACTIVE' : 'AVAILABLE', activeOrderId: config.demoMode ? 'ORD-101' : undefined },
       {
         id: 'T2',
         label: 'Table 2',
-        state: 'HOLD',
-        heldCustomerName: 'Rahul (Hold)',
-        heldCustomerPhone: '+919899887766',
-        heldItems: [
-          { menuId: 'm-chai-2', name: 'Adrak Chai', price: 15, qty: 3, isVeg: true },
-          { menuId: 'm-bite-1', name: 'Bun Maska', price: 30, qty: 1, isVeg: true },
-        ],
+        state: config.demoMode ? 'HOLD' : 'AVAILABLE',
+        ...(config.demoMode
+          ? {
+              heldCustomerName: 'Rahul (Hold)',
+              heldCustomerPhone: '+919899887766',
+              heldItems: [
+                { menuId: 'm-chai-2', name: 'Adrak Chai', price: 15, qty: 3, isVeg: true },
+                { menuId: 'm-bite-1', name: 'Bun Maska', price: 30, qty: 1, isVeg: true },
+              ],
+            }
+          : {}),
       },
-      { id: 'T3', label: 'Table 3', state: 'ACTIVE', activeOrderId: 'ORD-102' },
-      { id: 'T4', label: 'Table 4', state: 'COMPLETED', activeOrderId: 'ORD-103' },
+      { id: 'T3', label: 'Table 3', state: config.demoMode ? 'ACTIVE' : 'AVAILABLE', activeOrderId: config.demoMode ? 'ORD-102' : undefined },
+      { id: 'T4', label: 'Table 4', state: config.demoMode ? 'COMPLETED' : 'AVAILABLE', activeOrderId: config.demoMode ? 'ORD-103' : undefined },
       { id: 'T5', label: 'Table 5', state: 'AVAILABLE' },
       { id: 'T6', label: 'Table 6', state: 'AVAILABLE' },
     ];
