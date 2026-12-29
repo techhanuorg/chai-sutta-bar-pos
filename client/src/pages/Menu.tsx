@@ -34,8 +34,8 @@ export default function Menu() {
 
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('+91');
-  const [orderType, setOrderType] = useState<OrderType>(tableParam ? 'DINE_IN' : 'TAKEAWAY');
-  const [selectedTable, setSelectedTable] = useState<string>(tableParam ? `T${tableParam}` : 'TAKEAWAY');
+  const [orderType, setOrderType] = useState<OrderType>(tableParam ? 'DINE_IN' : 'DINE_IN');
+  const [selectedTable, setSelectedTable] = useState<string>(tableParam ? `T${tableParam}` : '');
   const [tablePickerOpen, setTablePickerOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CASH'>('UPI');
   const [submitting, setSubmitting] = useState(false);
@@ -77,6 +77,11 @@ export default function Menu() {
 
   const handlePlaceOrder = async () => {
     setError('');
+    if (orderType === 'DINE_IN' && !selectedTable) {
+      setError('Please select your Table first.');
+      setTablePickerOpen(true);
+      return;
+    }
     if (!customerName.trim()) {
       setError('Please enter your name.');
       return;
