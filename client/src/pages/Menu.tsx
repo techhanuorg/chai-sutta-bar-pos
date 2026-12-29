@@ -34,6 +34,7 @@ export default function Menu() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('+91');
   const [orderType, setOrderType] = useState<OrderType>(tableParam ? 'DINE_IN' : 'TAKEAWAY');
+  const [selectedTable, setSelectedTable] = useState<string>(tableParam ? `T${tableParam}` : 'T1');
   const [paymentMethod, setPaymentMethod] = useState<'UPI' | 'CASH'>('UPI');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -82,7 +83,7 @@ export default function Menu() {
       const order = await apiFetch<Order>('/api/orders', {
         method: 'POST',
         body: JSON.stringify({
-          tableNumber: orderType === 'DINE_IN' ? detectedTable : 'TAKEAWAY',
+          tableNumber: orderType === 'DINE_IN' ? selectedTable : 'TAKEAWAY',
           orderType,
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
@@ -315,6 +316,22 @@ export default function Menu() {
                 ))}
               </div>
 
+              {orderType === 'DINE_IN' && !tableParam && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">Select Table</label>
+                  <select
+                    value={selectedTable}
+                    onChange={(e) => setSelectedTable(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#E3E6ED] bg-white px-3 py-2 text-xs font-semibold text-slate-900"
+                  >
+                    {Array.from({ length: (settings as { tableCount?: number } | null)?.tableCount || 15 }, (_, i) => `T${i + 1}`).map((t) => (
+                      <option key={t} value={t}>
+                        Table {t.replace('T', '')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <input
                 type="text"
                 placeholder="Your Name"
