@@ -41,7 +41,7 @@ export default function Menu() {
   const { items, addItem, updateQty, clearCart, totalItems, subtotal } = useCart();
   const [selectedVariants, setSelectedVariants] = useState<Record<string, 'R' | 'L'>>({});
   const [selectedAddOns, setSelectedAddOns] = useState<Record<string, boolean>>({});
-  const [kulhadTheme, setKulhadTheme] = useState(false);
+  const [kulhadTheme, setKulhadTheme] = useState(true);
   const [customNote, setCustomNote] = useState('Normal');
   const [tipAmount, setTipAmount] = useState(0);
 
