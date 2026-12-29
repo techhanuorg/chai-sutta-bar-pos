@@ -81,10 +81,12 @@ export default function Menu() {
       setError('Please enter your name.');
       return;
     }
-    if (!/^\+91\d{10}$/.test(customerPhone.trim())) {
-      setError('Phone number must be in +91XXXXXXXXXX format (10 digits after +91).');
+    const digits = customerPhone.replace(/\D/g, '').slice(-10);
+    if (digits.length !== 10) {
+      setError('Please enter a valid 10-digit mobile number.');
       return;
     }
+    const normalizedPhone = `+91${digits}`;
     setSubmitting(true);
     try {
       const order = await apiFetch<Order>('/api/orders', {
@@ -93,7 +95,7 @@ export default function Menu() {
           tableNumber: orderType === 'DINE_IN' ? selectedTable : 'TAKEAWAY',
           orderType,
           customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
+          customerPhone: normalizedPhone,
           items,
           paymentMethod,
           notes: `${customNote}${tipAmount > 0 ? ` | Tip: ₹${tipAmount}` : ''}`,
