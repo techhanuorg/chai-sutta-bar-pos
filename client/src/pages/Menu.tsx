@@ -48,6 +48,7 @@ export default function Menu() {
   const [customNote, setCustomNote] = useState('Normal');
   const [tipAmount, setTipAmount] = useState(0);
   const [addedFeedback, setAddedFeedback] = useState('');
+  const [flyingItems, setFlyingItems] = useState<Array<{ id: number; src: string; x: number; y: number }>>([]);
 
   useEffect(() => {
     apiFetch<MenuItem[]>('/api/menu').then(setMenu).catch(() => {});
